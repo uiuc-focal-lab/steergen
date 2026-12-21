@@ -7,7 +7,7 @@ Needs Pillow and a monospace font (Menlo on macOS, else DejaVu Sans Mono).
 
 Frames are drawn at `SCALE` times their layout size, so text stays sharp on high-density
 screens when the README shows them at layout size, and every frame is mapped, without
-dithering, onto one 256-colour palette taken from the last frame (which shows every colour).
+dithering, onto one 256-colour palette taken from a sample of the frames.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ FONTS = ["/System/Library/Fonts/Menlo.ttc",
 BG, PANEL, FG, DIM = (22, 24, 33), (34, 37, 50), (226, 230, 240), (128, 136, 160)
 GREEN, RED, CYAN, YELLOW = (80, 214, 140), (255, 92, 110), (86, 200, 255), (255, 206, 84)
 MAGENTA, ORANGE, BLUE, PURPLE = (232, 110, 240), (255, 150, 70), (90, 140, 255), (170, 120, 255)
+WHITE = (255, 255, 255)
 TRACE = [BLUE, ORANGE, PURPLE]
 QCOLOR = {"Q1": GREEN, "Q2": RED, "Q3": CYAN}
 #: Pixels per layout unit. Coordinates in this file are layout units.
@@ -88,7 +89,13 @@ def font(size: int, bold: bool = False):
 
 
 def save(frames, durations, out: Path) -> None:
-    palette = frames[-1].quantize(256, method=Image.Quantize.MEDIANCUT)
+    # One palette for all frames, from a strip of them, so colours that appear only in early
+    # frames (the dim, not yet lit boxes) are not forced onto the nearest bright colour.
+    sample = frames[:: max(1, len(frames) // 12)] + [frames[-1]]
+    strip = Image.new("RGB", (frames[0].width, frames[0].height * len(sample)))
+    for i, frame in enumerate(sample):
+        strip.paste(frame, (0, i * frames[0].height))
+    palette = strip.quantize(256, method=Image.Quantize.MEDIANCUT)
     pal = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     pal[0].save(out, save_all=True, append_images=pal[1:], duration=durations, loop=0,
                 optimize=True)
@@ -142,8 +149,12 @@ def demo_gif(out: Path) -> None:
             badge(d, x + cw * 2 + 4, y, "!", ORANGE)
             d.text((x + cw * 5, y), line[4:], font=b, fill=ORANGE)
         elif line.startswith("  ?"):
-            badge(d, x + cw * 2 + 4, y, "?", YELLOW)
-            d.text((x + cw * 5, y), line[4:], font=b, fill=YELLOW)
+            d.rounded_rectangle([x + cw * 2, y - 2, w - pad, y + lh], 7, fill=YELLOW)
+            d.text((x + cw * 3, y), "? " + line[4:].strip(), font=b, fill=BG)
+            chip = "feedback steering: ON"
+            cx = w - pad - cw * (len(chip) + 3)
+            d.rounded_rectangle([cx, y, w - pad - cw, y + lh - 2], 6, fill=BG)
+            d.text((cx + cw, y), chip, font=b, fill=GREEN)
         elif line.startswith(("offline", "online", "policy")):
             label, _, rest = line.partition("▸")
             badge(d, x + 6, y, label.strip(), YELLOW if label.startswith("o") else PURPLE)
@@ -224,7 +235,7 @@ def how_gif(out: Path) -> None:
 
     offline = [("policy", "registers, events,\nLTLf formula", PURPLE),
                ("automaton", "LTLf → DFA\n(MONA)", BLUE),
-               ("tables", "extendability +\nfeedback (QE)", ORANGE)]
+               ("lookup tables", "extendability +\nfeedback (QE)", ORANGE)]
     online = [("tool call", "proposed by\nthe agent", CYAN),
               ("check", "well-formed?\nstill completable?", YELLOW)]
     bw, bh = 170, 78
@@ -235,10 +246,14 @@ def how_gif(out: Path) -> None:
     bus = 255                               # where the tables' line turns toward the check
 
     def box(d, x, y, title, sub, color, lit):
-        d.rounded_rectangle([x, y, x + bw, y + bh], 12, fill=color if lit else PANEL,
-                            outline=color, width=3)
-        d.text((x + bw / 2, y + 20), title, font=b, fill=BG if lit else color, anchor="mm")
-        d.multiline_text((x + bw / 2, y + 52), sub, font=s, fill=BG if lit else FG,
+        # Lit: the box takes a deep shade of its colour, so white text stands out on it;
+        # the light colours (yellow, cyan) keep dark text. Unlit: white text on the panel.
+        light = color in (YELLOW, CYAN, GREEN)
+        fill = (color if light else tuple(int(c * 0.72) for c in color)) if lit else PANEL
+        ink = BG if lit and light else WHITE
+        d.rounded_rectangle([x, y, x + bw, y + bh], 12, fill=fill, outline=color, width=3)
+        d.text((x + bw / 2, y + 20), title, font=b, fill=ink, anchor="mm")
+        d.multiline_text((x + bw / 2, y + 52), sub, font=s, fill=ink,
                          anchor="mm", align="center", spacing=2)
 
     def path(d, pts, color, lit, width=4):
@@ -259,7 +274,8 @@ def how_gif(out: Path) -> None:
     def outcome(d, y, text, color, lit):
         d.rounded_rectangle([ax, y, ax + aw, y + 34], 10, fill=color if lit else PANEL,
                             outline=color, width=2)
-        d.text((ax + aw / 2, y + 17), text, font=b, fill=BG if lit else color, anchor="mm")
+        ink = (BG if color == GREEN else WHITE) if lit else color
+        d.text((ax + aw / 2, y + 17), text, font=b, fill=ink, anchor="mm")
 
     def frame(step: int):
         im, d = canvas(w, h)
