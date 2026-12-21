@@ -77,6 +77,7 @@ steer = Steer("policies/paper/equipment_booking.policy", k_max=3, workers=6, ver
 info = steer.compiled["equipment_booking"]
 print(f"offline ▸ policy compiled once in {info.compile_seconds:.1f} s "
       f"({'loaded from cache' if info.cached else 'now cached'})")
+print("online  ▸ every tool call is checked before it runs; a refusal comes with feedback")
 print("policy  ▸ budget $1000 student / $2000 faculty, warranty included; each order needs a")
 print("          warranty, then finalize; X1 needs Gold ($120); nothing after finalize")
 

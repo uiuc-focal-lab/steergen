@@ -33,23 +33,23 @@ values across calls, and steergen compiles them into automata. With these it can
 ## Key results on τ²-bench
 
 Each cell is **accuracy / violation rate**, in % (accuracy: higher is better; violations:
-lower is better), on τ²-bench's airline and telecom domains. Every arm uses the same model,
+lower is better), on τ²-bench's telecom and airline domains. Every arm uses the same model,
 tools, prompt and retry budget. *No-FB* (no feedback) uses the same steergen monitor but only tells
 the agent that a call was refused. *Gain* is steergen's accuracy over the best baseline, in
 points.
 
 | Domain | Model | Unconstr. | DynaGuard | Agent-C | No-FB | **steergen** | Gain |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Airline | Qwen3-8B | 32.0/42.0 | 50.0/6.0 | 48.0/0.0 | 48.0/0.0 | **50.0/0.0** | ±0.0 |
-|  | GPT-5.6 Luna | 56.0/20.0 | 58.0/8.0 | 48.0/0.0 | 62.0/0.0 | **64.0/0.0** | +6.0 |
-|  | GPT-5.6 Sol | 76.0/12.0 | 66.0/0.0 | 64.0/0.0 | 74.0/0.0 | **82.0/0.0** | +6.0 |
-|  | GPT-6 Luna | 50.0/16.0 | 56.0/2.0 | 52.0/0.0 | 58.0/0.0 | **58.0/0.0** | +2.0 |
-|  | GPT-6 Sol | 76.0/4.0 | 66.0/4.0 | 62.0/0.0 | 78.0/0.0 | **82.0/0.0** | +6.0 |
 | Telecom | Qwen3-8B | 21.9/79.0 | 14.0/23.7 | 20.2/62.3 | 21.1/0.0 | **35.1/0.0** | +13.2 |
 |  | GPT-5.6 Luna | 29.8/29.8 | 23.7/8.8 | 24.6/26.3 | 29.0/0.0 | **32.5/0.0** | +2.6 |
-|  | GPT-5.6 Sol | 63.2/21.9 | 43.0/15.8 | 64.9/21.9 | 78.1/0.0 | **83.3/0.0** | +18.4 |
 |  | GPT-6 Luna | 53.5/31.6 | 22.8/14.0 | 51.8/29.8 | 56.1/0.0 | **57.9/0.0** | +4.4 |
+|  | GPT-5.6 Sol | 63.2/21.9 | 43.0/15.8 | 64.9/21.9 | 78.1/0.0 | **83.3/0.0** | +18.4 |
 |  | GPT-6 Sol | 94.7/1.8 | 62.3/2.6 | 94.7/3.5 | 94.7/0.0 | **94.7/0.0** | ±0.0 |
+| Airline | Qwen3-8B | 32.0/42.0 | 50.0/6.0 | 48.0/0.0 | 48.0/0.0 | **50.0/0.0** | ±0.0 |
+|  | GPT-5.6 Luna | 56.0/20.0 | 58.0/8.0 | 48.0/0.0 | 62.0/0.0 | **64.0/0.0** | +6.0 |
+|  | GPT-6 Luna | 50.0/16.0 | 56.0/2.0 | 52.0/0.0 | 58.0/0.0 | **58.0/0.0** | +2.0 |
+|  | GPT-5.6 Sol | 76.0/12.0 | 66.0/0.0 | 64.0/0.0 | 74.0/0.0 | **82.0/0.0** | +6.0 |
+|  | GPT-6 Sol | 76.0/4.0 | 66.0/4.0 | 62.0/0.0 | 78.0/0.0 | **82.0/0.0** | +6.0 |
 
 - **Best or tied-best accuracy in every row, with zero violations.** Where a baseline ties
   steergen (Qwen3-8B airline, GPT-6 Sol telecom), that baseline still violates the policy in
@@ -64,7 +64,7 @@ and token costs.
 
 ## How it works
 
-<p align="center"><img src="docs/how_it_works.gif" alt="offline compilation, then a per-call check that allows or refuses with feedback" width="900"></p>
+<p align="center"><img src="docs/how_it_works.png" alt="offline compilation, then a per-call check that allows or refuses with feedback" width="900"></p>
 
 - **Offline, once per policy.** The policy's temporal formula is compiled to an automaton.
   The automaton's extendability and feedback tables are built with quantifier elimination

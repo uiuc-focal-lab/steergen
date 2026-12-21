@@ -1,5 +1,5 @@
-"""Render the README's GIFs: docs/demo.gif (a real run of examples/quickstart/demo.py) and
-docs/how_it_works.gif (the pipeline, animated).
+"""Render the README's pictures: docs/demo.gif (a real run of examples/quickstart/demo.py)
+and docs/how_it_works.png (the pipeline, a still diagram).
 
     PYTHONPATH=. python docs/make_gifs.py
 
@@ -66,8 +66,8 @@ class Draw:
         self.d.polygon(self._xy(xy), **kw)
 
 
-def canvas(w: float, h: float):
-    image = Image.new("RGB", (round(w * SCALE), round(h * SCALE)), BG)
+def canvas(w: float, h: float, bg=BG):
+    image = Image.new("RGB", (round(w * SCALE), round(h * SCALE)), bg)
     return image, Draw(image)
 
 
@@ -165,7 +165,8 @@ def demo_gif(out: Path) -> None:
             d.text((x + 4, y), line, font=b, fill=BG)
         elif line.startswith(("offline", "online", "policy")):
             label, _, rest = line.partition("▸")
-            badge(d, x + 6, y, label.strip(), YELLOW if label.startswith("o") else PURPLE)
+            badge(d, x + 6, y, label.strip(),
+                  {"offline": YELLOW, "online": CYAN}.get(label.strip(), PURPLE))
             d.text((x + cw * 11, y), rest.strip(), font=f, fill=FG)
         elif line.startswith("          ") and lines[index - 1].startswith("policy"):
             d.text((x + cw * 11, y), line.strip(), font=f, fill=FG)
@@ -202,7 +203,9 @@ def demo_gif(out: Path) -> None:
             y += lh
         return im
 
-    frames, durations = [frame(0, 0)], [300]
+    # The first frame is the finished run: what a reader whose GitHub pauses animations
+    # (reduced motion) sees before pressing play; with autoplay it is a short preview.
+    frames, durations = [frame(len(lines)), frame(0, 0)], [1500, 300]
 
     def add(im, ms):
         frames.append(im)
@@ -215,7 +218,10 @@ def demo_gif(out: Path) -> None:
         line = lines[n - 1]
         nxt = lines[n] if n < len(lines) else ""
         ms = 150
-        if line.startswith("agent"):
+        prev = lines[n - 2] if n >= 2 else ""
+        if line.startswith("          ") and prev.startswith("policy"):
+            ms = 400                           # the policy's second line: no long stop
+        elif line.startswith("agent"):
             ms = 900 if "REFUSE" in line else 280
         elif line.startswith("━━"):
             ms = 500
@@ -239,54 +245,21 @@ def demo_gif(out: Path) -> None:
 
 # -- how it works ----------------------------------------------------------------------------
 
-def mix(color, amount: float):
-    """`color` faded toward the background by `amount` (0: unchanged, 1: background)."""
-    return tuple(round(c + (b - c) * amount) for c, b in zip(color, BG, strict=True))
-
-
-def how_gif(out: Path) -> None:
-    """The pipeline, every part drawn in full in every frame; at each step the active part
-    bounces up (rises and grows, outlined, with a shadow) and the arrows into it brighten."""
-    w, h = 900, 570
+def how_png(out: Path) -> None:
+    """The pipeline as a still diagram, on a grey background."""
+    gray, line_gray, box_dark = (62, 67, 80), (100, 107, 124), (40, 43, 54)
+    w, h = 900, 580
     bw, bh = 170, 78
     ox, oy = [60, 360, 660], 70
     nx, ny = [60, 360], 300
     ax, aw = 640, 220
     bus = 255
-    qx, qy, qw, qh = 300, ny + bh + 22, 300, 116
-    fade = 0.45
+    qx, qy, qw, qh = 280, ny + bh + 26, 345, 126
+    tb, ts, s13 = font(16, bold=True), font(13), font(14)
 
-    # name -> (kind, geometry, title, subtitle, colour). Light colours take dark text.
-    parts = {
-        "policy": ("box", (ox[0], oy, bw, bh), "policy", "registers, events,\nLTLf formula",
-                   PURPLE),
-        "automaton": ("box", (ox[1], oy, bw, bh), "automaton", "LTLf → DFA\n(MONA)", BLUE),
-        "tables": ("box", (ox[2], oy, bw, bh), "lookup tables",
-                   "extendability +\nfeedback (QE)", ORANGE),
-        "call": ("box", (nx[0], ny, bw, bh), "tool call", "proposed by\nthe model", CYAN),
-        "check": ("box", (nx[1], ny, bw, bh), "check",
-                  "well-formed?\nstill completable?", YELLOW),
-        "allow": ("pill", (ax, ny + 2, aw, 34), "✓ allow: run it", "", GREEN),
-        "refuse": ("pill", (ax, ny + bh - 36, aw, 34), "✗ refuse + feedback", "", RED),
-        "questions": ("panel", (qx, qy, qw, qh), "the feedback answers", "", RED),
-    }
-    # arrows: (points, colour, the step they lead into)
-    tx, cx = ox[2] + bw / 2, nx[1] + bw / 2
-    arrows = [
-        ([(ox[0] + bw + 8, oy + bh / 2), (ox[1] - 8, oy + bh / 2)], BLUE, "automaton"),
-        ([(ox[1] + bw + 8, oy + bh / 2), (ox[2] - 8, oy + bh / 2)], ORANGE, "tables"),
-        ([(tx, oy + bh + 8), (tx, bus), (cx, bus), (cx, ny - 8)], ORANGE, "check"),
-        ([(nx[0] + bw + 8, ny + bh / 2), (nx[1] - 8, ny + bh / 2)], CYAN, "check"),
-        ([(nx[1] + bw + 8, ny + 19), (ax - 8, ny + 19)], GREEN, "allow"),
-        ([(nx[1] + bw + 8, ny + bh - 19), (ax - 8, ny + bh - 19)], RED, "refuse"),
-        ([(ax + aw / 2, ny + bh + 2), (ax + aw / 2, qy + qh / 2), (qx + qw + 8, qy + qh / 2)],
-         RED, "questions"),
-        ([(qx - 8, qy + qh / 2), (nx[0] + bw / 2, qy + qh / 2), (nx[0] + bw / 2, ny + bh + 8)],
-         MAGENTA, "revise"),
-    ]
-    sizes = {k: (font(k, bold=True), font(round(k * 0.82))) for k in (16, 17, 18)}
+    im, d = canvas(w, h, bg=gray)
 
-    def path(d, pts, color, width):
+    def path(pts, color, width=3):
         d.line(pts, fill=color, width=width, joint="curve")
         for x, y in pts[1:-1]:
             d.ellipse([x - width / 2, y - width / 2, x + width / 2, y + width / 2], fill=color)
@@ -299,86 +272,77 @@ def how_gif(out: Path) -> None:
             head = [(x, y), (x - 7, y - 13 * g), (x + 7, y - 13 * g)]
         d.polygon(head, fill=color)
 
-    def draw_part(d, name, active, faded, k=1.0, dy=0.0):
-        kind, (x, y, pw, ph), title, sub, color = parts[name]
-        cxp, cyp = x + pw / 2, y + ph / 2 + dy
-        x0, y0, x1, y1 = cxp - pw * k / 2, cyp - ph * k / 2, cxp + pw * k / 2, cyp + ph * k / 2
+    def box(x, y, title, sub, color):
         light = color in (YELLOW, CYAN, GREEN)
-        if kind == "panel":
-            fill, ink = PANEL, color
-        else:
-            fill = color if light else tuple(int(c * 0.72) for c in color)
-            ink = BG if light else WHITE
-        if faded:
-            fill, ink, edge = mix(fill, fade), mix(ink, fade), mix(color, fade)
-        else:
-            edge = color
-        if active:                             # the shadow stays on the ground as it rises
-            d.rounded_rectangle([x0 + 6, y0 - dy * 0.4 + 8, x1 + 6, y1 - dy * 0.4 + 8], 13,
-                                fill=(12, 13, 19))
-        d.rounded_rectangle([x0, y0, x1, y1], 12, fill=fill,
-                            outline=WHITE if active else edge, width=3 if active else 2)
-        tb, ts = sizes[18 if k >= 1.07 else 17 if k > 1 else 16]
-        if kind == "box":
-            d.text((cxp, cyp - 19 * k), title, font=tb, fill=ink, anchor="mm")
-            d.multiline_text((cxp, cyp + 13 * k), sub, font=ts, fill=ink, anchor="mm",
-                             align="center", spacing=2)
-        elif kind == "pill":
-            d.text((cxp, cyp), title, font=tb, fill=ink, anchor="mm")
-        else:
-            d.text((x0 + 14, y0 + 12), title + ":", font=tb, fill=ink)
-            qs = [("Q1", "other arguments that work now?", GREEN),
-                  ("Q2", "can this call ever happen?", RED),
-                  ("Q3", "shortest way to make it work?", CYAN)]
-            s13 = sizes[17 if k > 1 else 16][1]
-            for n, (q, text, c) in enumerate(qs):
-                c = mix(c, fade) if faded else c
-                yy = y0 + 40 + n * 24 * k
-                d.rounded_rectangle([x0 + 14, yy, x0 + 46, yy + 20], 5, fill=c)
-                d.text((x0 + 30, yy + 10), q, font=s13, fill=BG, anchor="mm")
-                d.text((x0 + 54, yy + 2), text, font=s13, fill=c)
+        fill = color if light else tuple(int(c * 0.78) for c in color)
+        ink = BG if light else WHITE
+        d.rounded_rectangle([x + 3, y + 4, x + bw + 3, y + bh + 4], 12, fill=(46, 50, 61))
+        d.rounded_rectangle([x, y, x + bw, y + bh], 12, fill=fill, outline=color, width=2)
+        d.text((x + bw / 2, y + 20), title, font=tb, fill=ink, anchor="mm")
+        d.multiline_text((x + bw / 2, y + 52), sub, font=ts, fill=ink, anchor="mm",
+                         align="center", spacing=2)
 
-    def frame(active: str | None, k: float = 1.0, dy: float = 0.0):
-        im, d = canvas(w, h)
-        hb, hs = font(16, bold=True), font(15)
-        d.text((30, 22), "OFFLINE COMPILATION", font=hb, fill=YELLOW)
-        d.text((250, 23), "once per policy, cached  ·  37 s for the paper's example",
-               font=hs, fill=FG)
-        d.line([(30, 190), (w - 30, 190)], fill=PANEL, width=2)
-        d.text((30, 206), "ONLINE STEERING", font=hb, fill=CYAN)
-        d.text((250, 207), "every tool call  ·  ~10 ms, no solver for the verdict",
-               font=hs, fill=FG)
-        for pts, color, into in arrows:
-            on = into == active
-            path(d, pts, color, 5 if on else 3)
-        d.text(((tx + cx) / 2, bus - 12), "looked up, not re-solved", font=font(13),
-               fill=ORANGE, anchor="mm")
-        d.multiline_text((nx[0] + bw / 2 - 12, qy + 2), "the model\nrevises\nits call",
-                         font=font(14 if active == "revise" else 13, bold=active == "revise"),
-                         fill=MAGENTA, anchor="ra",
-                         align="right", spacing=3)
-        order = [n for n in parts if n != active] + ([active] if active in parts else [])
-        for name in order:
-            on = name == active
-            draw_part(d, name, on, False, k if on else 1.0, dy if on else 0.0)
-        return im
+    def pill(y, text, color):
+        light = color == GREEN
+        d.rounded_rectangle([ax, y, ax + aw, y + 34], 10,
+                            fill=color if light else tuple(int(c * 0.85) for c in color),
+                            outline=color, width=2)
+        d.text((ax + aw / 2, y + 17), text, font=tb, fill=BG if light else WHITE, anchor="mm")
 
-    # (step, how long it holds once up). Each step bounces: rise past, settle, hold.
-    steps = [("policy", 600), ("automaton", 600), ("tables", 700), ("call", 550),
-             ("check", 750), ("allow", 550), ("refuse", 650), ("questions", 1000),
-             ("revise", 700)]
-    bounce = [(1.04, -4, 40), (1.09, -10, 40), (1.13, -15, 50), (1.10, -11, 40),
-              (1.11, -12, 0)]
-    frames, durations = [frame(None)], [1200]
-    for step, hold in steps:
-        for k, dy, ms in bounce:
-            frames.append(frame(step, k, dy))
-            durations.append(ms or hold)
-    frames.append(frame(None))
-    durations.append(2500)
-    save(frames, durations, out, per_frame=True)
+    # headings
+    d.text((30, 22), "OFFLINE COMPILATION", font=tb, fill=YELLOW)
+    d.text((250, 23), "once per policy, cached  ·  37 s for the paper's example",
+           font=font(15), fill=WHITE)
+    d.line([(30, 190), (w - 30, 190)], fill=line_gray, width=2)
+    d.text((30, 206), "ONLINE STEERING", font=tb, fill=CYAN)
+    d.text((250, 207), "every tool call  ·  ~10 ms, no solver for the verdict",
+           font=font(15), fill=WHITE)
+
+    # arrows first, so boxes sit on top of their ends
+    tx, cx = ox[2] + bw / 2, nx[1] + bw / 2
+    path([(ox[0] + bw + 8, oy + bh / 2), (ox[1] - 8, oy + bh / 2)], BLUE)
+    path([(ox[1] + bw + 8, oy + bh / 2), (ox[2] - 8, oy + bh / 2)], ORANGE)
+    path([(tx, oy + bh + 8), (tx, bus), (cx, bus), (cx, ny - 8)], ORANGE)
+    d.text(((tx + cx) / 2, bus - 12), "looked up, not re-solved", font=ts, fill=ORANGE,
+           anchor="mm")
+    path([(nx[0] + bw + 8, ny + bh / 2), (nx[1] - 8, ny + bh / 2)], CYAN)
+    path([(nx[1] + bw + 8, ny + 19), (ax - 8, ny + 19)], GREEN)
+    path([(nx[1] + bw + 8, ny + bh - 19), (ax - 8, ny + bh - 19)], RED)
+    path([(ax + aw / 2, ny + bh + 2), (ax + aw / 2, qy + qh / 2), (qx + qw + 8, qy + qh / 2)],
+         RED)
+    path([(qx - 8, qy + qh / 2), (nx[0] + bw / 2, qy + qh / 2), (nx[0] + bw / 2, ny + bh + 8)],
+         MAGENTA)
+    d.multiline_text((nx[0] + bw / 2 - 12, qy + 6), "the model\nrevises\nits call",
+                     font=font(14, bold=True), fill=MAGENTA, anchor="ra", align="right",
+                     spacing=3)
+
+    for i, (title, sub, color) in enumerate([
+            ("policy", "registers, events,\nLTLf formula", PURPLE),
+            ("automaton", "LTLf → DFA\n(MONA)", BLUE),
+            ("lookup tables", "extendability +\nfeedback (QE)", ORANGE)]):
+        box(ox[i], oy, title, sub, color)
+    box(nx[0], ny, "tool call", "proposed by\nthe model", CYAN)
+    box(nx[1], ny, "check", "well-formed?\nstill completable?", YELLOW)
+    pill(ny + 2, "✓ allow: run it", GREEN)
+    pill(ny + bh - 36, "✗ refuse + feedback", RED)
+
+    # the feedback, boxed: a dark card, red frame, white text
+    d.rounded_rectangle([qx + 3, qy + 4, qx + qw + 3, qy + qh + 4], 12, fill=(46, 50, 61))
+    d.rounded_rectangle([qx, qy, qx + qw, qy + qh], 12, fill=box_dark, outline=RED, width=3)
+    d.text((qx + 16, qy + 14), "the feedback answers", font=tb, fill=WHITE)
+    for n, (q, text, c) in enumerate([("Q1", "other arguments that work now?", GREEN),
+                                      ("Q2", "can this call ever happen?", RED),
+                                      ("Q3", "shortest way to make it work?", CYAN)]):
+        y = qy + 46 + n * 26
+        d.rounded_rectangle([qx + 16, y, qx + 50, y + 21], 5, fill=c)
+        d.text((qx + 33, y + 11), q, font=s13, fill=BG, anchor="mm")
+        d.text((qx + 60, y + 2), text, font=s13, fill=WHITE)
+
+    im.save(out, optimize=True)
+    print(f"wrote {out.relative_to(ROOT)}: {im.size[0]}x{im.size[1]}, "
+          f"{out.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":
     demo_gif(ROOT / "docs" / "demo.gif")
-    how_gif(ROOT / "docs" / "how_it_works.gif")
+    how_png(ROOT / "docs" / "how_it_works.png")
