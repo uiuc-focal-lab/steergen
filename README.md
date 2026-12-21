@@ -1,81 +1,61 @@
-# steergen
+<h1 align="center">Don't Just Flag Errors, Show Models a Way Forward</h1>
+<h3 align="center">Steergen: Steering agents with data-temporal policies</h3>
 
-**Steer LLM agents to follow multi-step policies, and tell them why when they don't.**
+<p align="center"><img src="docs/demo.gif" alt="steergen steering an agent: three refused calls, each answered by one question" width="100%"></p>
 
-![steergen guarding an agent's tool calls](docs/demo.gif)
+## Why steering?
 
-## Motivation
+**LLM agents are myopic.** They choose each tool call by looking at the step in front of
+them. Business policies, however, constrain the *whole* interaction: what must happen later,
+in which order, and with which values. So an agent can make a call that looks fine now and
+fail three steps later. In the demo, a student orders a $980 laptop, which is within the
+$1000 budget. But that laptop requires a $120 warranty, so the task can no longer be finished
+within budget.
 
-LLM agents now book orders, move money and change records over many tool calls. The rules
-they must follow are rarely about one call. They are about the whole interaction:
+**Flagging errors is not enough.** Today's guardrails check each call in isolation, or
+return only a yes/no verdict. The agent is told *that* it failed, not *how to recover*, so it
+retries the same mistake or gives up.
 
-- *every order needs a warranty choice and a finalize*;
-- *a student's total, including the warranty, must stay within $1000*;
-- *the amount you confirm must be the amount you transferred*.
+**steergen steers.** Policies are written in a declarative language that relates
+values across calls, and steergen compiles them into automata. With these it can:
 
-Checking each call on its own misses these rules. In the demo above, ordering the X1 laptop
-for $980 is a perfectly valid call. But X1 requires the $120 Gold warranty, so after that call
-**no way remains to finish the task within budget**. The agent would only find out later,
-when it is too late to back out.
+- **anticipate failures.** Before a call runs, it decides exactly whether the task can still
+  be completed in a way the policy accepts. A call that leads to a dead end is refused at
+  once, not discovered steps later.
+- **show a way forward.** Every refusal answers three questions:
 
-Prompting the agent with the policy does not guarantee compliance, and rejecting a call
-without saying why leaves the agent guessing. steergen does three things:
-
-1. **It looks ahead.** Before a call runs, steergen decides whether the conversation can still
-   be completed in a way the policy accepts (*prefix extendability*). The X1 order is refused
-   the moment it is proposed, not three steps later.
-2. **It tracks data, not just event names.** A policy remembers values, such as the price
-   ordered or the user's role, in write-once registers, and later conditions refer to them
-   (`finalize` must charge exactly the stored price).
-3. **It explains.** A refusal tells the agent why the call was refused and what *would* be
-   accepted: concrete corrected calls, the shortest way to finish, and what is still owed.
-
-All the hard work happens **offline**: the policy is compiled once into tables (37 s for the
-paper's example, then cached). Each check **online** is a table lookup plus a small solver
-query, about 10 ms on average.
+  | | Question | The answer helps the agent stop |
+  | --- | --- | --- |
+  | **Q1** | Can the call succeed with other arguments? *(e.g. `placeOrder(X2, 850)`)* | ignoring future consequences |
+  | **Q2** | Can this call ever be accepted? *(e.g. no: the order is finalized)* | repeating a rejected call |
+  | **Q3** | What is the shortest way to make it succeed? *(e.g. buy the warranty first)* | skipping a required step |
 
 ## How it works
 
-```text
- policy file ──► parse + typecheck ──► automaton (LTLf → DFA) ──► extendability and         ┐
-                                                                  explanation tables        │ offline,
-                                                                  (quantifier elimination)  │ once, cached
-                                                                        │                   ┘
-                                                                        ▼
- agent's tool call ──► mapper ──► event ──► monitor: well-formed? still completable? ──► allow
-                                                         │                                  ┐ online,
-                                                         └──► refuse + explanation ──► agent┘ per call
-```
+<p align="center"><img src="docs/how_it_works.gif" alt="offline compilation, then a per-call check that allows or refuses with feedback" width="100%"></p>
 
-A **policy** declares write-once **registers**, **events** with ports (`↓r` stores a value in
-register `r`, `↑r` reads it) and a `well_formed` condition, and **labels** that name events
-under conditions. A finite-trace temporal formula (LTLf) over those labels completes the
-policy. Each conversation is split into **sequences** by an `id` (e.g. one per customer),
-and each sequence is checked separately.
+- **Offline, once per policy.** The policy's temporal formula is compiled to an automaton.
+  The automaton's extendability and feedback tables are built with quantifier elimination
+  and cached. The paper's example takes 37 s.
+- **Online, every tool call.** The call is mapped to an event and checked: are its values
+  well-formed, and can the task still be completed? The answer comes from evaluating a
+  table entry on the stored values, taking about 10 ms. The call is either allowed, or
+  refused with feedback the agent uses to revise it.
+
+A policy names write-once **registers** (values fixed once set, like the ordered price), the
+**events** (tool calls) that set them (`↓r`) or read them (`↑r`), and an LTLf formula:
 
 ```text
 policy Shop {
   id : String
-  sort Plan = {Basic, Gold}
   register price : Real
-  register plan  : Plan
-
-  event order[↓price]()                     well_formed price > 0
-  event warranty[↓plan](local cost : Real)
-    well_formed (plan == Basic and cost == 10) or (plan == Gold and cost == 30)
+  event order[↓price]()                      well_formed price > 0
   event finalize[↑price](local total : Real) well_formed total == price
-
-  eventLabel Order[↓price]      matches order    when true
-  eventLabel Warranty[↓plan]    matches warranty when true
-  eventLabel Finalize[↑price]   matches finalize when true
-
-  formula G(Order[↓price] implies F Warranty[↓plan])
-      and G(Order[↓price] implies F Finalize[↑price])
+  eventLabel Order[↓price]     matches order    when true
+  eventLabel Finalize[↑price]  matches finalize when true
+  formula G(Order[↓price] implies F Finalize[↑price])   // every order is finalized
 }
 ```
-
-A **mapper** turns tool calls into policy events. When your tools are named like the
-events, you don't need one.
 
 ## Quick start
 
@@ -88,32 +68,26 @@ print(steer.report())                    # offline compilation time, per stage
 verdict = steer.check("placeOrder", {"id": "u1", "device": "X1", "price": 980,
                                      "kind": "Laptop", "kbd": 0, "mouse": 0})
 if not verdict.allowed:
-    send_to_agent(verdict.feedback)      # why, and what would be accepted instead
+    send_to_agent(verdict.feedback)      # why, and the way forward
 
 steer.done()                             # refused while something is still owed
 ```
 
-- **[QUICKSTART.md](QUICKSTART.md)**: install steps, mappers, and every option.
-- **[notebooks/quickstart.ipynb](notebooks/quickstart.ipynb)**: a walkthrough that runs in seconds.
-- **[notebooks/paper_overview_example.ipynb](notebooks/paper_overview_example.ipynb)**: the paper's example, with its feedback table reproduced.
-- **[docs/guide.md](docs/guide.md)**: the command line, the lower-level API, the policy language, and how events are read, checked and explained.
-
-Run the demo above yourself with `PYTHONPATH=. python examples/quickstart/demo.py`.
+| Start here | |
+| --- | --- |
+| [QUICKSTART.md](QUICKSTART.md) | Install, mappers (tool calls → events), every option |
+| [notebooks/quickstart.ipynb](notebooks/quickstart.ipynb) | A walkthrough that runs in seconds |
+| [notebooks/paper_overview_example.ipynb](notebooks/paper_overview_example.ipynb) | The paper's example, with its feedback reproduced |
+| `examples/quickstart/demo.py` | The demo above (`PYTHONPATH=. python examples/quickstart/demo.py`) |
+| [docs/guide.md](docs/guide.md) | The command line, the lower-level API, the policy language |
 
 ## Repository layout
 
 | Path | What it holds |
 | --- | --- |
-| `src/` | The library: parser, automata, offline tables, online monitor, explanations, `Steer` |
+| `src/` | The library: parser, automata, offline tables, online monitor, feedback, `Steer` |
 | `policies/` | Policies for the paper example, τ²-bench, SOPBench and MANTRA |
 | `benchmark/` | Agent benchmarks run with and without steering, and their mappers |
-| `examples/` | Small policies and the quick-start scripts |
-| `notebooks/` | The quick start and the paper example |
-| `tests/`, `src/*/tests/` | The test suites (`pytest`) |
-| `bench/` | Performance measurements |
-
-## Tests
-
-```bash
-PYTHONPATH=. pytest            # about 2,200 tests, about 2.5 minutes
-```
+| `examples/`, `notebooks/` | Small policies, the quick-start scripts and notebooks |
+| `tests/`, `src/*/tests/` | The test suites: `PYTHONPATH=. pytest` (about 2,200 tests, about 2.5 min) |
+| `docs/` | The guide; `make_gifs.py` regenerates the GIFs above |
