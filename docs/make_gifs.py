@@ -246,15 +246,15 @@ def demo_gif(out: Path) -> None:
 # -- how it works ----------------------------------------------------------------------------
 
 def how_png(out: Path) -> None:
-    """The pipeline as a still diagram, on a grey background."""
-    gray, line_gray, box_dark = (62, 67, 80), (100, 107, 124), (40, 43, 54)
+    """The pipeline as a still diagram, on the demo's black background; flat boxes."""
+    gray, line_gray, box_dark = BG, (70, 76, 92), (40, 43, 54)
     w, h = 900, 580
     bw, bh = 170, 78
     ox, oy = [60, 360, 660], 70
     nx, ny = [60, 360], 300
     ax, aw = 640, 220
     bus = 255
-    qx, qy, qw, qh = 280, ny + bh + 26, 345, 126
+    qx, qy, qw, qh = 230, ny + bh + 26, 462, 126
     tb, ts, s13 = font(16, bold=True), font(13), font(14)
 
     im, d = canvas(w, h, bg=gray)
@@ -276,8 +276,7 @@ def how_png(out: Path) -> None:
         light = color in (YELLOW, CYAN, GREEN)
         fill = color if light else tuple(int(c * 0.78) for c in color)
         ink = BG if light else WHITE
-        d.rounded_rectangle([x + 3, y + 4, x + bw + 3, y + bh + 4], 12, fill=(46, 50, 61))
-        d.rounded_rectangle([x, y, x + bw, y + bh], 12, fill=fill, outline=color, width=2)
+        d.rounded_rectangle([x, y, x + bw, y + bh], 12, fill=fill)
         d.text((x + bw / 2, y + 20), title, font=tb, fill=ink, anchor="mm")
         d.multiline_text((x + bw / 2, y + 52), sub, font=ts, fill=ink, anchor="mm",
                          align="center", spacing=2)
@@ -285,8 +284,7 @@ def how_png(out: Path) -> None:
     def pill(y, text, color):
         light = color == GREEN
         d.rounded_rectangle([ax, y, ax + aw, y + 34], 10,
-                            fill=color if light else tuple(int(c * 0.85) for c in color),
-                            outline=color, width=2)
+                            fill=color if light else tuple(int(c * 0.85) for c in color))
         d.text((ax + aw / 2, y + 17), text, font=tb, fill=BG if light else WHITE, anchor="mm")
 
     # headings
@@ -326,10 +324,10 @@ def how_png(out: Path) -> None:
     pill(ny + 2, "✓ allow: run it", GREEN)
     pill(ny + bh - 36, "✗ refuse + feedback", RED)
 
-    # the feedback, boxed: a dark card, red frame, white text
-    d.rounded_rectangle([qx + 3, qy + 4, qx + qw + 3, qy + qh + 4], 12, fill=(46, 50, 61))
+    # the feedback, boxed: a card with a red frame, white text
     d.rounded_rectangle([qx, qy, qx + qw, qy + qh], 12, fill=box_dark, outline=RED, width=3)
-    d.text((qx + 16, qy + 14), "the feedback answers", font=tb, fill=WHITE)
+    d.text((qx + 16, qy + 14), "for the rejected call, the feedback answers", font=tb,
+           fill=WHITE)
     for n, (q, text, c) in enumerate([("Q1", "other arguments that work now?", GREEN),
                                       ("Q2", "can this call ever happen?", RED),
                                       ("Q3", "shortest way to make it work?", CYAN)]):
