@@ -16,7 +16,7 @@ within budget.
 return only a yes/no verdict. The agent is told *that* it failed, not *how to recover*, so it
 retries the same mistake or gives up.
 
-**steergen steers.** Policies are written in a declarative language that relates
+**steergen guides models with actionable feedback.** Policies are written in a declarative language that relates
 values across calls, and steergen compiles them into automata. With these it can:
 
 - **anticipate failures.** Before a call runs, it decides exactly whether the task can still

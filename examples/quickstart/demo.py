@@ -5,7 +5,7 @@
 Each trace ends in a refused call. steergen's feedback answers one question about it, the
 agent follows the feedback, and the task goes on. The feedback lines printed here are taken
 from steergen's own output (`verdict.feedback`); only the layout is the demo's, and the
-`note` line is the demo's narration.
+`note:` lines are the demo's narration.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from src import Steer
 
 LAPTOP = {"kind": "Laptop", "kbd": 0, "mouse": 0}
 WIDTH = 86
-ASKED: list[bool] = []
 
 
 def section(feedback: str, heading: str) -> list[str]:
@@ -41,10 +40,22 @@ def call(steer: Steer, user: str, tool: str, shown: str, **args) -> str:
     verdict = steer.check(tool, {"id": user, **args})
     mark = "✓ ALLOW" if verdict.allowed else "✗ REFUSE"
     print(f"agent ▸ {shown:<{WIDTH - 18}} {mark}")
-    if not verdict.allowed and not ASKED:
-        print("  ?     what should the model do now?")     # asked once, at the first refusal
-        ASKED.append(True)
     return verdict.feedback
+
+
+def problem(feedback: str) -> str:
+    """The `## Problem` line without its code and the stored values."""
+    text = section(feedback, "Problem")[0].split(": ", 1)[1]
+    return text.split(" (stored values")[0]
+
+
+def wrong(*lines: str, note: str) -> None:
+    """What steergen says is wrong, then the demo's note, then the question to the model."""
+    print("  ! what's wrong?")
+    for line in lines:
+        print(f"    {line}")
+    print(f"    note: {note}")
+    print("  ? what should the model do now?")
 
 
 def answer(question: str, *lines: str) -> None:
@@ -71,11 +82,10 @@ call(steer, "u1", "userDetails", "userDetails(role=Student, balance=0)",
      role="Student", balance=0)
 fb = call(steer, "u1", "placeOrder", "placeOrder(device=X1, price=980)",
           device="X1", price=980, **LAPTOP)
-why = short(section(fb, "Why")[0])
-print("  why   " + why.replace(", no compliant", ":\n        no compliant"))
-print("        the order obliges " + " and ".join(section(fb, "This event would oblige")))
-print("  note  X1 needs the Gold warranty ($120): $980 + $120 > $1000, "
-      "so the task fails later")
+why = short(section(fb, "Why")[0]).replace(", no compliant", ":\nno compliant")
+wrong(*why.splitlines(),
+      "the order obliges " + " and ".join(section(fb, "This event would oblige")),
+      note="X1 needs the Gold warranty ($120): $980 + $120 > $1000")
 answer("Q1 · can the call succeed with other arguments?",
        short(section(fb, "When placeOrder can still happen")[0])
        .removeprefix("placeOrder is ").rstrip(".").replace("e.g. ", "e.g.\n      "))
@@ -94,6 +104,7 @@ call(steer, "u3", "finalize", "finalize(cost=850, wcost=150)", role="Student", b
      price=850, wprice=150, cost=850, wcost=150, bal=0)
 fb = call(steer, "u3", "placeOrder", "placeOrder(device=X2, price=850)",
           device="X2", price=850, **LAPTOP)
+wrong(problem(fb), note="the booking was already finalized")
 answer("Q2 · can this call ever be accepted?",
        section(fb, "Why")[0],
        section(fb, "How to fix")[0].replace(": take", ":\n      take"))
@@ -106,6 +117,7 @@ call(steer, "u2", "placeOrder", "placeOrder(device=X4, price=1800)",
      device="X4", price=1800, **LAPTOP)
 fb = call(steer, "u2", "finalize", "finalize(cost=1800, wcost=150)", role="Faculty",
           balance=0, price=1800, wprice=150, cost=1800, wcost=150, bal=0)
+wrong(problem(fb), note="buyWarranty was never called")
 path = short(section(fb, "To make this finalize call acceptable")[0]).split(" -> ")
 answer("Q3 · what is the shortest way to make it succeed?  (within 2 calls)",
        path[0], path[1].split("(")[0] + "(...)  — the same call, now accepted")

@@ -138,26 +138,26 @@ def demo_gif(out: Path) -> None:
         elif line.lstrip().startswith("→"):
             d.text((x + cw * 4, y), "→", font=b, fill=MAGENTA)
             d.text((x + cw * 6, y), line.strip()[2:], font=f, fill=FG)
+        elif line.startswith("  !"):
+            badge(d, x + cw * 2 + 4, y, "!", ORANGE)
+            d.text((x + cw * 5, y), line[4:], font=b, fill=ORANGE)
         elif line.startswith("  ?"):
-            badge(d, x + cw * 2 + 6, y, "?", YELLOW)
-            d.text((x + cw * 6, y), line[8:], font=b, fill=YELLOW)
-        elif line.startswith("  why"):
-            d.text((x + cw * 2, y), "why", font=b, fill=ORANGE)
-            d.text((x + cw * 8, y), line[8:], font=f, fill=FG)
-        elif line.startswith("  note"):
-            d.text((x + cw * 2, y), "note", font=b, fill=DIM)
-            d.text((x + cw * 8, y), line[8:], font=f, fill=DIM)
+            badge(d, x + cw * 2 + 4, y, "?", YELLOW)
+            d.text((x + cw * 5, y), line[4:], font=b, fill=YELLOW)
         elif line.startswith(("offline", "online", "policy")):
             label, _, rest = line.partition("▸")
             badge(d, x + 6, y, label.strip(), YELLOW if label.startswith("o") else PURPLE)
             d.text((x + cw * 11, y), rest.strip(), font=f, fill=FG)
         elif line.startswith("          ") and lines[index - 1].startswith("policy"):
             d.text((x + cw * 11, y), line.strip(), font=f, fill=FG)
-        elif line.startswith("      ") and lines[index - 1].lstrip().startswith("→"):
-            d.text((x + cw * 6, y), line.strip(), font=f, fill=FG)
-        elif line.startswith("        "):
-            d.text((x + cw * 8, y), line.strip(), font=f,
-                   fill=FG if "obliges" not in line else ORANGE)
+        elif line.startswith(" "):           # a continuation, at its own indentation
+            indent = len(line) - len(line.lstrip())
+            text = line.strip()
+            if text.startswith("note:"):
+                d.text((x + cw * indent, y), "note:", font=b, fill=DIM)
+                d.text((x + cw * (indent + 6), y), text[6:], font=f, fill=DIM)
+            else:
+                d.text((x + cw * indent, y), text, font=f, fill=FG)
         else:
             d.text((x, y), line, font=f, fill=FG)
 
@@ -200,15 +200,17 @@ def demo_gif(out: Path) -> None:
             ms = 1600 if "REFUSE" in line else 520
         elif line.startswith("━━"):
             ms = 900
+        elif line.startswith("  !"):
+            ms = 900
         elif line.startswith("  ?"):
-            ms = 1500
+            ms = 1600
         elif line.lstrip().startswith(("Q1", "Q2", "Q3")):
             ms = 1300
-        elif line.startswith(("  why", "  note", "        ")):
-            ms = 900
         elif line.lstrip().startswith("→") or line.startswith("      "):
             ms = 2400 if not nxt.lstrip().startswith("→") and not nxt.startswith("      ") \
                 else 1100
+        elif line.startswith("    "):
+            ms = 1300 if "note:" in line else 800
         add(frame(n), ms)
     durations[-1] = 5000
     save(frames, durations, out)
@@ -217,7 +219,7 @@ def demo_gif(out: Path) -> None:
 # -- how it works ----------------------------------------------------------------------------
 
 def how_gif(out: Path) -> None:
-    w, h = 900, 500
+    w, h = 900, 560
     f, b, s = font(15), font(16, bold=True), font(13)
 
     offline = [("policy", "registers, events,\nLTLf formula", PURPLE),
@@ -227,86 +229,87 @@ def how_gif(out: Path) -> None:
               ("check", "well-formed?\nstill completable?", YELLOW)]
     bw, bh = 170, 78
     ox = [60, 360, 660]
-    oy, ny = 78, 270
+    oy, ny = 70, 300
     nx = [60, 360]
+    ax, aw = 640, 220                       # the two outcomes
+    bus = 255                               # where the tables' line turns toward the check
 
     def box(d, x, y, title, sub, color, lit):
-        fill = color if lit else PANEL
-        d.rounded_rectangle([x, y, x + bw, y + bh], 12, fill=fill,
+        d.rounded_rectangle([x, y, x + bw, y + bh], 12, fill=color if lit else PANEL,
                             outline=color, width=3)
-        d.text((x + bw // 2, y + 20), title, font=b, fill=BG if lit else color, anchor="mm")
-        d.multiline_text((x + bw // 2, y + 52), sub, font=s, fill=BG if lit else FG,
+        d.text((x + bw / 2, y + 20), title, font=b, fill=BG if lit else color, anchor="mm")
+        d.multiline_text((x + bw / 2, y + 52), sub, font=s, fill=BG if lit else FG,
                          anchor="mm", align="center", spacing=2)
 
-    def arrow(d, a, z, color, lit):
-        d.line([a, z], fill=color if lit else DIM, width=4 if lit else 2)
-        x, y = z
-        dx, dy = (z[0] - a[0], z[1] - a[1])
-        if abs(dx) > abs(dy):
-            sgn = 1 if dx > 0 else -1
-            pts = [(x, y), (x - 12 * sgn, y - 7), (x - 12 * sgn, y + 7)]
+    def path(d, pts, color, lit, width=4):
+        """A polyline with rounded joints and an arrowhead at its last point."""
+        c, wd = (color, width) if lit else (DIM, 2)
+        d.line(pts, fill=c, width=wd, joint="curve")
+        for x, y in pts[1:-1]:                 # round the corners
+            d.ellipse([x - wd / 2, y - wd / 2, x + wd / 2, y + wd / 2], fill=c)
+        (x0, y0), (x, y) = pts[-2], pts[-1]
+        if abs(x - x0) > abs(y - y0):
+            g = 1 if x > x0 else -1
+            head = [(x, y), (x - 13 * g, y - 7), (x - 13 * g, y + 7)]
         else:
-            sgn = 1 if dy > 0 else -1
-            pts = [(x, y), (x - 7, y - 12 * sgn), (x + 7, y - 12 * sgn)]
-        d.polygon(pts, fill=color if lit else DIM)
+            g = 1 if y > y0 else -1
+            head = [(x, y), (x - 7, y - 13 * g), (x + 7, y - 13 * g)]
+        d.polygon(head, fill=c)
+
+    def outcome(d, y, text, color, lit):
+        d.rounded_rectangle([ax, y, ax + aw, y + 34], 10, fill=color if lit else PANEL,
+                            outline=color, width=2)
+        d.text((ax + aw / 2, y + 17), text, font=b, fill=BG if lit else color, anchor="mm")
 
     def frame(step: int):
         im, d = canvas(w, h)
-        d.text((30, 22), "OFFLINE", font=b, fill=YELLOW)
-        d.text((125, 23), "once per policy, then cached  ·  37 s for the paper's example",
+        d.text((30, 22), "OFFLINE COMPILATION", font=b, fill=YELLOW)
+        d.text((250, 23), "once per policy, cached  ·  37 s for the paper's example",
                font=f, fill=DIM)
-        d.text((30, 214), "ONLINE", font=b, fill=CYAN)
-        d.text((125, 215), "every tool call  ·  ~10 ms, no solver for the verdict",
+        d.line([(30, 190), (w - 30, 190)], fill=PANEL, width=2)
+        d.text((30, 206), "ONLINE STEERING", font=b, fill=CYAN)
+        d.text((250, 207), "every tool call  ·  ~10 ms, no solver for the verdict",
                font=f, fill=DIM)
-        d.line([(30, 196), (w - 30, 196)], fill=PANEL, width=2)
         for i, (t, sub, c) in enumerate(offline):
             box(d, ox[i], oy, t, sub, c, step >= i)
             if i:
-                arrow(d, (ox[i - 1] + bw + 6, oy + bh // 2), (ox[i] - 6, oy + bh // 2), c,
-                      step >= i)
-        # tables feed the check
-        arrow(d, (ox[2] + bw // 2, oy + bh + 6), (ox[2] + bw // 2, ny - 34), ORANGE,
-              step >= 4)
-        d.line([(ox[2] + bw // 2, ny - 34), (nx[1] + bw + 6, ny - 34)],
-               fill=ORANGE if step >= 4 else DIM, width=4 if step >= 4 else 2)
-        arrow(d, (nx[1] + bw + 30, ny - 34), (nx[1] + bw + 30, ny + 10), ORANGE, step >= 4)
+                path(d, [(ox[i - 1] + bw + 8, oy + bh / 2), (ox[i] - 8, oy + bh / 2)], c,
+                     step >= i)
+        # the tables are read by the check: down, across, down into the check's top
+        tx, cx = ox[2] + bw / 2, nx[1] + bw / 2
+        path(d, [(tx, oy + bh + 8), (tx, bus), (cx, bus), (cx, ny - 8)], ORANGE, step >= 4)
+        d.text(((tx + cx) / 2, bus - 12), "looked up, not re-solved", font=s,
+               fill=ORANGE if step >= 4 else DIM, anchor="mm")
         for i, (t, sub, c) in enumerate(online):
             box(d, nx[i], ny, t, sub, c, step >= 3 + i)
-        arrow(d, (nx[0] + bw + 6, ny + bh // 2), (nx[1] - 6, ny + bh // 2), CYAN, step >= 4)
-        # outcomes
-        ax = 660
-        d.rounded_rectangle([ax, ny - 6, ax + 200, ny + 30], 10,
-                            fill=GREEN if step >= 5 else PANEL, outline=GREEN, width=2)
-        d.text((ax + 100, ny + 12), "✓ allow: run it", font=b,
-               fill=BG if step >= 5 else GREEN, anchor="mm")
-        d.rounded_rectangle([ax, ny + 44, ax + 200, ny + 84], 10,
-                            fill=RED if step >= 6 else PANEL, outline=RED, width=2)
-        d.text((ax + 100, ny + 64), "✗ refuse + feedback", font=b,
-               fill=BG if step >= 6 else RED, anchor="mm")
-        arrow(d, (nx[1] + bw + 6, ny + 20), (ax - 6, ny + 12), GREEN, step >= 5)
-        arrow(d, (nx[1] + bw + 6, ny + 58), (ax - 6, ny + 64), RED, step >= 6)
-        # the three questions, back to the agent
+        path(d, [(nx[0] + bw + 8, ny + bh / 2), (nx[1] - 8, ny + bh / 2)], CYAN, step >= 4)
+        # outcomes, level with the check
+        outcome(d, ny + 2, "✓ allow: run it", GREEN, step >= 5)
+        outcome(d, ny + bh - 36, "✗ refuse + feedback", RED, step >= 6)
+        path(d, [(nx[1] + bw + 8, ny + 19), (ax - 8, ny + 19)], GREEN, step >= 5)
+        path(d, [(nx[1] + bw + 8, ny + bh - 19), (ax - 8, ny + bh - 19)], RED, step >= 6)
+        # the three questions, then back to the agent
+        qs = [("Q1", "other arguments that work now?", GREEN),
+              ("Q2", "can this call ever happen?", RED),
+              ("Q3", "shortest way to make it work?", CYAN)]
+        qx = nx[1] + 10
         if step >= 7:
-            qs = [("Q1", "other arguments that work now?", GREEN),
-                  ("Q2", "can this call ever happen?", RED),
-                  ("Q3", "shortest way to make it work?", CYAN)]
-            for i, (q, text, c) in enumerate(qs[:step - 6]):
-                y = ny + 100 + i * 24
-                d.rounded_rectangle([ax - 330, y, ax - 298, y + 20], 5, fill=c)
-                d.text((ax - 314, y + 10), q, font=s, fill=BG, anchor="mm")
-                d.text((ax - 290, y + 2), text, font=s, fill=c)
+            d.text((qx, ny + bh + 22), "the feedback answers:", font=s, fill=RED)
+        for i, (q, text, c) in enumerate(qs[:max(0, step - 6)]):
+            y = ny + bh + 46 + i * 26
+            d.rounded_rectangle([qx, y, qx + 32, y + 21], 5, fill=c)
+            d.text((qx + 16, y + 11), q, font=s, fill=BG, anchor="mm")
+            d.text((qx + 40, y + 3), text, font=s, fill=c)
         if step >= 9:
-            d.line([(ax + 100, ny + 90), (ax + 100, h - 22), (nx[0] + bw // 2, h - 22)],
-                   fill=MAGENTA, width=3)
-            arrow(d, (nx[0] + bw // 2, h - 22), (nx[0] + bw // 2, ny + bh + 6), MAGENTA, True)
-            d.text((nx[0] + bw // 2 + 14, h - 46), "the agent revises its call", font=s,
-                   fill=MAGENTA)
+            loop = h - 26
+            path(d, [(ax + aw / 2, ny + bh + 2), (ax + aw / 2, loop),
+                     (nx[0] + bw / 2, loop), (nx[0] + bw / 2, ny + bh + 8)], MAGENTA, True, 3)
+            d.text((nx[0] + bw / 2 + 16, loop - 22), "the model revises its call",
+                   font=s, fill=MAGENTA)
         return im
 
-    steps = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     durations = [700, 700, 1100, 800, 900, 1000, 1000, 900, 900, 900, 3500]
-    frames = [frame(st) for st in steps]
-    save(frames, durations, out)
+    save([frame(step) for step in range(len(durations))], durations, out)
 
 
 if __name__ == "__main__":
