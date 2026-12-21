@@ -124,9 +124,8 @@ call(steer, "u2", "placeOrder", "placeOrder(device=X4, price=1800)",
      device="X4", price=1800, **LAPTOP)
 fb = call(steer, "u2", "finalize", "finalize(cost=1800, wcost=150)", role="Faculty",
           balance=0, price=1800, wprice=150, cost=1800, wcost=150, bal=0)
-register = re.search(r"reads (\w+),", problem(fb)).group(1)
 binder = re.search(r"must come first: (\w+)\(", section(fb, "How to fix")[0]).group(1)
-wrong(f"{register} is not bound: {binder} was not called")
+wrong(f"{binder} was not called")
 path = short(section(fb, "To make this finalize call acceptable")[0]).split(" -> ")
 answer("Q3 · what is the shortest way to make it succeed?  (within 2 calls)",
        path[0], path[1].split("(")[0] + "(...)  — the same call, now accepted")
