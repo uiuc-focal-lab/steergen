@@ -1,7 +1,7 @@
 """High-level: the shipped example policies compile and print.
 
 These run the whole stack — parser, type checker, both temporal backends, the product —
-and are what keeps the README's worked output honest.
+and are what keeps the worked output in docs/guide.md honest.
 """
 
 from pathlib import Path

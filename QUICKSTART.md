@@ -81,5 +81,5 @@ Other helpers:
 ## 4. Writing a policy
 
 Start from `examples/quickstart/shop.policy` (small, with comments) or
-`policies/paper/equipment_booking.policy` (the paper's example). The README explains the
+`policies/paper/equipment_booking.policy` (the paper's example). `docs/guide.md` explains the
 language and the lower-level API (`src/api.py`).
