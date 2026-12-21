@@ -10,6 +10,8 @@ from steergen's own output (`verdict.feedback`); only the layout is the demo's, 
 
 from __future__ import annotations
 
+import re
+
 from src import Steer
 
 LAPTOP = {"kind": "Laptop", "kbd": 0, "mouse": 0}
@@ -49,12 +51,13 @@ def problem(feedback: str) -> str:
     return text.split(" (stored values")[0]
 
 
-def wrong(*lines: str, note: str) -> None:
+def wrong(*lines: str, note: str | None = None) -> None:
     """What steergen says is wrong, then the demo's note, then the question to the model."""
     print("  ! what's wrong?")
     for line in lines:
         print(f"    {line}")
-    print(f"    note: {note}")
+    if note:
+        print(f"    note: {note}")
     print("  ? what should the model do now?")
 
 
@@ -106,9 +109,11 @@ call(steer, "u3", "finalize", "finalize(cost=850, wcost=150)", role="Student", b
 fb = call(steer, "u3", "placeOrder", "placeOrder(device=X2, price=850)",
           device="X2", price=850, **LAPTOP)
 wrong(problem(fb), note="the booking was already finalized")
+valid = [a.split("(")[0].split(" [")[0] for a in section(fb, "Valid next actions now")]
 answer("Q2 · can this call ever be accepted?",
        section(fb, "Why")[0],
-       section(fb, "How to fix")[0].replace(": take", ":\n      take"))
+       section(fb, "How to fix")[0].split(": take")[0] + ": take a valid next action,\n      ["
+       + ", ".join(a if a == "End" else a + "(…)" for a in valid) + "]")
 
 # Trace 3: fixed-depth occurrence.
 header("Trace 3 · faculty u2 · a missing step")
@@ -118,7 +123,9 @@ call(steer, "u2", "placeOrder", "placeOrder(device=X4, price=1800)",
      device="X4", price=1800, **LAPTOP)
 fb = call(steer, "u2", "finalize", "finalize(cost=1800, wcost=150)", role="Faculty",
           balance=0, price=1800, wprice=150, cost=1800, wcost=150, bal=0)
-wrong(problem(fb), note="buyWarranty was never called")
+register = re.search(r"reads (\w+),", problem(fb)).group(1)
+binder = re.search(r"must come first: (\w+)\(", section(fb, "How to fix")[0]).group(1)
+wrong(f"{register} is not bound: {binder} was not called")
 path = short(section(fb, "To make this finalize call acceptable")[0]).split(" -> ")
 answer("Q3 · what is the shortest way to make it succeed?  (within 2 calls)",
        path[0], path[1].split("(")[0] + "(...)  — the same call, now accepted")
@@ -129,7 +136,7 @@ call(steer, "u2", "finalize", "finalize(cost=1800, wcost=150)", role="Faculty",
 end = steer.done()                # every obligation of the sequence met?
 print(f"agent ▸ {'done()':<{WIDTH - 18}} {'✓ ALLOW' if end.allowed else '✗ REFUSE'}")
 if end.allowed:
-    print("✓ task completed: every step the policy requires was taken, none it forbids")
+    print("✓ task completed: every step is provably policy compliant")
 
 print()
 print("online  ▸ " + steer.report().splitlines()[-1].removeprefix("online: "))

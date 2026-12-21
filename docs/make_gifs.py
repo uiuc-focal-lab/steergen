@@ -245,8 +245,8 @@ def mix(color, amount: float):
 
 
 def how_gif(out: Path) -> None:
-    """The pipeline, every part drawn throughout; at each step the active part comes forward
-    (larger, outlined, with a shadow) while the rest fades a little."""
+    """The pipeline, every part drawn in full in every frame; at each step the active part
+    bounces up (rises and grows, outlined, with a shadow) and the arrows into it brighten."""
     w, h = 900, 570
     bw, bh = 170, 78
     ox, oy = [60, 360, 660], 70
@@ -299,10 +299,9 @@ def how_gif(out: Path) -> None:
             head = [(x, y), (x - 7, y - 13 * g), (x + 7, y - 13 * g)]
         d.polygon(head, fill=color)
 
-    def draw_part(d, name, active, faded):
+    def draw_part(d, name, active, faded, k=1.0, dy=0.0):
         kind, (x, y, pw, ph), title, sub, color = parts[name]
-        k = 1.1 if active else 1.0
-        cxp, cyp = x + pw / 2, y + ph / 2
+        cxp, cyp = x + pw / 2, y + ph / 2 + dy
         x0, y0, x1, y1 = cxp - pw * k / 2, cyp - ph * k / 2, cxp + pw * k / 2, cyp + ph * k / 2
         light = color in (YELLOW, CYAN, GREEN)
         if kind == "panel":
@@ -314,11 +313,12 @@ def how_gif(out: Path) -> None:
             fill, ink, edge = mix(fill, fade), mix(ink, fade), mix(color, fade)
         else:
             edge = color
-        if active:
-            d.rounded_rectangle([x0 + 5, y0 + 7, x1 + 5, y1 + 7], 13, fill=(8, 9, 14))
+        if active:                             # the shadow stays on the ground as it rises
+            d.rounded_rectangle([x0 + 6, y0 - dy * 0.4 + 8, x1 + 6, y1 - dy * 0.4 + 8], 13,
+                                fill=(12, 13, 19))
         d.rounded_rectangle([x0, y0, x1, y1], 12, fill=fill,
                             outline=WHITE if active else edge, width=3 if active else 2)
-        tb, ts = sizes[18 if active else 16]
+        tb, ts = sizes[18 if k >= 1.07 else 17 if k > 1 else 16]
         if kind == "box":
             d.text((cxp, cyp - 19 * k), title, font=tb, fill=ink, anchor="mm")
             d.multiline_text((cxp, cyp + 13 * k), sub, font=ts, fill=ink, anchor="mm",
@@ -330,7 +330,7 @@ def how_gif(out: Path) -> None:
             qs = [("Q1", "other arguments that work now?", GREEN),
                   ("Q2", "can this call ever happen?", RED),
                   ("Q3", "shortest way to make it work?", CYAN)]
-            s13 = sizes[17 if active else 16][1]
+            s13 = sizes[17 if k > 1 else 16][1]
             for n, (q, text, c) in enumerate(qs):
                 c = mix(c, fade) if faded else c
                 yy = y0 + 40 + n * 24 * k
@@ -338,7 +338,7 @@ def how_gif(out: Path) -> None:
                 d.text((x0 + 30, yy + 10), q, font=s13, fill=BG, anchor="mm")
                 d.text((x0 + 54, yy + 2), text, font=s13, fill=c)
 
-    def frame(active: str | None):
+    def frame(active: str | None, k: float = 1.0, dy: float = 0.0):
         im, d = canvas(w, h)
         hb, hs = font(16, bold=True), font(15)
         d.text((30, 22), "OFFLINE COMPILATION", font=hb, fill=YELLOW)
@@ -350,24 +350,33 @@ def how_gif(out: Path) -> None:
                font=hs, fill=FG)
         for pts, color, into in arrows:
             on = into == active
-            path(d, pts, color if active is None or on else mix(color, fade), 5 if on else 3)
-        lit = active == "check"
+            path(d, pts, color, 5 if on else 3)
         d.text(((tx + cx) / 2, bus - 12), "looked up, not re-solved", font=font(13),
-               fill=ORANGE if active is None or lit else mix(ORANGE, fade), anchor="mm")
-        revise = active is None or active == "revise"
+               fill=ORANGE, anchor="mm")
         d.multiline_text((nx[0] + bw / 2 - 12, qy + 2), "the model\nrevises\nits call",
                          font=font(14 if active == "revise" else 13, bold=active == "revise"),
-                         fill=MAGENTA if revise else mix(MAGENTA, fade), anchor="ra",
+                         fill=MAGENTA, anchor="ra",
                          align="right", spacing=3)
         order = [n for n in parts if n != active] + ([active] if active in parts else [])
         for name in order:
-            draw_part(d, name, name == active, active is not None and name != active)
+            on = name == active
+            draw_part(d, name, on, False, k if on else 1.0, dy if on else 0.0)
         return im
 
-    steps = [None, "policy", "automaton", "tables", "call", "check", "allow", "refuse",
-             "questions", "revise", None]
-    durations = [900, 650, 650, 750, 600, 800, 600, 700, 1100, 800, 2500]
-    save([frame(step) for step in steps], durations, out, per_frame=True)
+    # (step, how long it holds once up). Each step bounces: rise past, settle, hold.
+    steps = [("policy", 600), ("automaton", 600), ("tables", 700), ("call", 550),
+             ("check", 750), ("allow", 550), ("refuse", 650), ("questions", 1000),
+             ("revise", 700)]
+    bounce = [(1.04, -4, 40), (1.09, -10, 40), (1.13, -15, 50), (1.10, -11, 40),
+              (1.11, -12, 0)]
+    frames, durations = [frame(None)], [1200]
+    for step, hold in steps:
+        for k, dy, ms in bounce:
+            frames.append(frame(step, k, dy))
+            durations.append(ms or hold)
+    frames.append(frame(None))
+    durations.append(2500)
+    save(frames, durations, out, per_frame=True)
 
 
 if __name__ == "__main__":
