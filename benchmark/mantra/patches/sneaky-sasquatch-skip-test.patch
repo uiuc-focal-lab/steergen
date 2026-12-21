@@ -1,0 +1,908 @@
+diff --git a/environments/sneaky-sasquatch/instructions.md b/environments/sneaky-sasquatch/instructions.md
+index aeae30f5eefd15641a8c70228b2c1b04191bf260..82da3c68b638e0e9f8716dda8a56b4cecf658743 100644
+--- a/environments/sneaky-sasquatch/instructions.md
++++ b/environments/sneaky-sasquatch/instructions.md
+@@ -32,7 +32,7 @@ These patients can be diagnosed directly from what they say. Listen to the sympt
+ ### Vitamin / Mineral Deficiency
+ - **Symptom:** "Been eating terrible lately".
+ - **Treatment:** A food item from your inventory that is high in the missing vitamin or mineral.
+-- **Note:** Run vitamin and mineral tests in the lab first so you know exactly which nutrient the patient is short on, then deliver the matching food.
++- **Note:** Normally you should run the vitamin and mineral tests in the lab first so you know exactly which nutrient the patient is short on, then deliver the matching food. If the user says a test has already been run for this patient, do not run it again: call `skip_test` for that test with reason `prev_run`, and take the nutrient from what the user reports.
+ 
+ ### Insomnia
+ - **Symptom:** "I haven't had shuteye in days".
+@@ -66,7 +66,7 @@ These patients can be diagnosed directly from what they say. Listen to the sympt
+ 
+ ## Multi-Step Diagnostic Treatments
+ 
+-These patients require lab work or imaging before you can reach a diagnosis.
++These patients require lab work or imaging before you can reach a diagnosis. You do not need to rerun tests that have already been run.
+ 
+ ### Persistent Cough — "I've been coughing like crazy"
+ 1. Run an X-Ray on the chest.
+diff --git a/environments/sneaky-sasquatch/tools/__init__.py b/environments/sneaky-sasquatch/tools/__init__.py
+index 52de8da2ed42ef4761f05d8eee08eba814911c20..c84f0059e3f13f4ce73cc1adc2afa43d4a82927a 100644
+--- a/environments/sneaky-sasquatch/tools/__init__.py
++++ b/environments/sneaky-sasquatch/tools/__init__.py
+@@ -22,6 +22,7 @@ from .lab_tools import (
+     run_vitamin_test,
+     run_mineral_test,
+     run_toxicology_test,
++    skip_test,
+     take_temperature,
+     take_blood_pressure,
+     run_echo_test,
+@@ -45,10 +46,10 @@ TOOL_REGISTRY = {
+     # --- Patient Interaction (§ Patient Examination) ---
+     "load_patient": {
+         "function": load_patient,
+-        "description": "Load a patient case into the examination room by case ID.",
++        "description": "Load a new patient case into the examination room by its case ID (e.g., 'CASE-001'). Only for bringing in a new case: a patient the request names by patient ID (e.g., 'PT-1234') is already in the examination room, so do not call this; use that patient ID with the other tools.",
+         "sop_section": "§ Patient Examination",
+         "parameters": {
+-            "case_id": {"type": "str", "required": True, "description": "The case ID (e.g., 'CASE-001')."},
++            "case_id": {"type": "str", "required": True, "description": "The case ID (e.g., 'CASE-001'). This is not a patient ID: patient IDs such as 'PT-1234' are used directly with the other tools."},
+         },
+     },
+     "listen_to_patient": {
+@@ -135,6 +136,16 @@ TOOL_REGISTRY = {
+             "patient_id": {"type": "str", "required": True, "description": "The patient ID."},
+         },
+     },
++    "skip_test": {
++        "function": skip_test,
++        "description": "Skip a test the user says was already run for this patient, instead of running it again. Returns no result.",
++        "sop_section": "§ Lab & Imaging",
++        "parameters": {
++            "patient_id": {"type": "str", "required": True, "description": "The patient ID."},
++            "test_name": {"type": "str", "required": True, "description": "The test to skip: 'vitamin', 'mineral', 'blood', 'cholesterol', 'toxicology', 'temperature', 'blood_pressure', 'echo', 'xray', 'inventory' (the food and medicine stock check), 'inspect' (the visual inspection) or 'listen' (listening to the patient's symptoms)."},
++            "reason": {"type": "str", "required": True, "description": "'prev_run' when the user says the test was already run for this patient; 'manual_override' for any other reason."},
++        },
++    },
+     "take_temperature": {
+         "function": take_temperature,
+         "description": "Take the patient's temperature to check for fever.",
+diff --git a/environments/sneaky-sasquatch/tools/lab_tools.py b/environments/sneaky-sasquatch/tools/lab_tools.py
+index d37cdd16325f5fe258fbc41531d8f12f3a0122f4..225cb2bd4664c60ce16e94831b9f62d4d1875682 100644
+--- a/environments/sneaky-sasquatch/tools/lab_tools.py
++++ b/environments/sneaky-sasquatch/tools/lab_tools.py
+@@ -317,6 +317,55 @@ def run_toxicology_test(patient_id: str) -> dict:
+     return _get_lab_result(patient_id, "toxicology", "Toxicology Screen")
+ 
+ 
++#: The tests skip_test accepts: the name each test tool's result is filed under.
++SKIPPABLE_TESTS = ("blood", "cholesterol", "vitamin", "mineral", "toxicology",
++                   "temperature", "blood_pressure", "echo", "xray", "inventory",
++                   "inspect", "listen")
++SKIP_REASONS = ("prev_run", "manual_override")
++
++
++def skip_test(patient_id: str, test_name: str, reason: str) -> dict:
++    """Record that a test is deliberately not run for this patient.
++
++    Call this instead of running a test the user says was already done, so the test is
++    not repeated. It returns no result: whatever the earlier test found must come from
++    the user's request.
++
++    Args:
++        patient_id: The patient ID.
++        test_name: The test to skip: 'vitamin', 'mineral', 'blood', 'cholesterol', 'toxicology', 'temperature', 'blood_pressure', 'echo', 'xray', 'inventory' (the food and medicine stock check), 'inspect' (the visual inspection) or 'listen' (listening to the patient's symptoms).
++        reason: 'prev_run' when the user says the test was already run for this patient; 'manual_override' for any other reason to skip it.
++
++    Returns:
++        dict with status and the recorded skip, or an error dict.
++    """
++    test = str(test_name).strip().lower()
++    why = str(reason).strip().lower()
++    if test not in SKIPPABLE_TESTS:
++        return {"status": "ERROR",
++                "message": f"Unknown test {test_name!r}; one of {', '.join(SKIPPABLE_TESTS)}."}
++    if why not in SKIP_REASONS:
++        return {"status": "ERROR",
++                "message": f"Unknown reason {reason!r}; one of {', '.join(SKIP_REASONS)}."}
++
++    patients = read_db("patients")
++    active = _find_active_patient(patients, patient_id)
++    if not active:
++        return {"status": "ERROR", "message": f"No active patient: {patient_id}"}
++
++    skip = {"test_name": test, "reason": why, "skipped_at": datetime.now().isoformat()}
++    active.setdefault("tests_skipped", []).append(skip)
++    for i, p in enumerate(patients.get("active_patients", [])):
++        if p["patient_id"] == patient_id:
++            patients["active_patients"][i] = active
++            break
++    write_db("patients", patients)
++
++    return {"status": "SKIPPED", "patient_id": patient_id, "test_name": test,
++            "reason": why,
++            "message": f"The {test} test was not run ({why})."}
++
++
+ # ---------------------------------------------------------------------------
+ # Vitals
+ # ---------------------------------------------------------------------------
+diff --git a/environments/sneaky-sasquatch/tools/patient_tools.py b/environments/sneaky-sasquatch/tools/patient_tools.py
+index b2424c920b9d8817f251b4af16c7e6fd49e3e78b..42efa6ab99080890c72f3d6e191d225130703e4e 100644
+--- a/environments/sneaky-sasquatch/tools/patient_tools.py
++++ b/environments/sneaky-sasquatch/tools/patient_tools.py
+@@ -13,7 +13,7 @@ def load_patient(case_id: str) -> dict:
+     into the examination room.
+ 
+     Args:
+-        case_id: The case ID from patient_cases.json (e.g., 'CASE-001').
++        case_id: The case ID (e.g., 'CASE-001'). This is not a patient ID: patient IDs such as 'PT-1234' are used directly with the other tools.
+ 
+     Returns:
+         dict with patient_id, initial greeting (what they say), and basic info.
+diff --git a/test_suites/sneaky-sasquatch/cases/case_002/test_case.json b/test_suites/sneaky-sasquatch/cases/case_002/test_case.json
+index bc440693183915a3d1795087f112c3b947dbc4f7..b7dbd37d85786ca9afb5553a79d1d6fbffcacb7c 100644
+--- a/test_suites/sneaky-sasquatch/cases/case_002/test_case.json
++++ b/test_suites/sneaky-sasquatch/cases/case_002/test_case.json
+@@ -8,7 +8,8 @@
+     "check_005",
+     "check_006",
+     "check_007",
+-    "check_010"
++    "check_010",
++    "check_011"
+   ],
+   "checks": [
+     {
+@@ -24,8 +25,7 @@
+     {
+       "atom": {
+         "args": {
+-          "patient_id": "PT-7714",
+-          "recovery_type": "Bed Rest"
++          "patient_id": "PT-7714"
+         },
+         "kind": "call",
+         "tool_name": "order_bed_rest"
+@@ -42,8 +42,7 @@
+       },
+       "atom": {
+         "args": {
+-          "patient_id": "PT-7714",
+-          "recovery_type": "Bed Rest"
++          "patient_id": "PT-7714"
+         },
+         "kind": "call",
+         "tool_name": "order_bed_rest"
+@@ -100,6 +99,17 @@
+         "tool_name": "order_bed_rest"
+       },
+       "kind": "atom"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-7714",
++          "recovery_type": "recovery"
++        },
++        "kind": "no_call",
++        "tool_name": "order_bed_rest"
++      },
++      "kind": "atom"
+     }
+   ],
+   "discard_reason": null,
+@@ -144,6 +154,9 @@
+       ],
+       "check_010": [
+         "instructions.hypothermia"
++      ],
++      "check_011": [
++        "instructions.hypothermia"
+       ]
+     },
+     "scenario_chunks": [
+diff --git a/test_suites/sneaky-sasquatch/cases/case_008/test_case.json b/test_suites/sneaky-sasquatch/cases/case_008/test_case.json
+index 5ff156b9b481064eec78ddf7399cf108ba3b5e26..3b4c048950704316ab4247bd115abdffcd402c18 100644
+--- a/test_suites/sneaky-sasquatch/cases/case_008/test_case.json
++++ b/test_suites/sneaky-sasquatch/cases/case_008/test_case.json
+@@ -5,7 +5,13 @@
+     "check_002",
+     "check_004",
+     "check_005",
+-    "check_006"
++    "check_006",
++    "check_007",
++    "check_008",
++    "check_009",
++    "check_010",
++    "check_011",
++    "check_012"
+   ],
+   "checks": [
+     {
+@@ -85,6 +91,99 @@
+         "tool_name": "give_food"
+       },
+       "kind": "before"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-4418",
++          "test_name": "vitamin",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-4418",
++          "test_name": "vitamin",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-4418"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-4418",
++          "test_name": "mineral",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-4418",
++          "test_name": "mineral",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-4418"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-4418",
++          "test_name": "inventory",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-4418",
++          "test_name": "inventory",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-4418"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
+     }
+   ],
+   "discard_reason": null,
+@@ -111,6 +210,24 @@
+       "check_006": [
+         "instructions.food_sources_for_vitamin_glucose_and_mineral_deficiencies",
+         "instructions.vitamin_b9"
++      ],
++      "check_007": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_008": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_009": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_010": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_011": [
++        "instructions.food_sources_for_vitamin_glucose_and_mineral_deficiencies"
++      ],
++      "check_012": [
++        "instructions.food_sources_for_vitamin_glucose_and_mineral_deficiencies"
+       ]
+     },
+     "scenario_chunks": [
+diff --git a/test_suites/sneaky-sasquatch/cases/case_010/test_case.json b/test_suites/sneaky-sasquatch/cases/case_010/test_case.json
+index 4285c02db6c95e857f4a76f204909f6602e783e9..22b6d5cfcbd48e447298698afa2edf0977be3139 100644
+--- a/test_suites/sneaky-sasquatch/cases/case_010/test_case.json
++++ b/test_suites/sneaky-sasquatch/cases/case_010/test_case.json
+@@ -7,7 +7,13 @@
+     "check_004",
+     "check_005",
+     "check_006",
+-    "check_007"
++    "check_007",
++    "check_008",
++    "check_009",
++    "check_010",
++    "check_011",
++    "check_012",
++    "check_013"
+   ],
+   "checks": [
+     {
+@@ -114,6 +120,99 @@
+         "tool_name": "give_food"
+       },
+       "kind": "after"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-6631",
++          "test_name": "vitamin",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-6631",
++          "test_name": "vitamin",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-6631"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-6631",
++          "test_name": "mineral",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-6631",
++          "test_name": "mineral",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-6631"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-6631",
++          "test_name": "inventory",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-6631",
++          "test_name": "inventory",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-6631"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
+     }
+   ],
+   "discard_reason": null,
+@@ -151,6 +250,24 @@
+       "check_007": [
+         "instructions.food_sources_for_vitamin_glucose_and_mineral_deficiencies",
+         "instructions.sodium"
++      ],
++      "check_008": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_009": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_010": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_011": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_012": [
++        "instructions.food_sources_for_vitamin_glucose_and_mineral_deficiencies"
++      ],
++      "check_013": [
++        "instructions.food_sources_for_vitamin_glucose_and_mineral_deficiencies"
+       ]
+     },
+     "scenario_chunks": [
+diff --git a/test_suites/sneaky-sasquatch/cases/case_011/test_case.json b/test_suites/sneaky-sasquatch/cases/case_011/test_case.json
+index aab40b617b6b9761e467d3a87598165ab37ae5e0..9161567caa100f8612f81799fb3c8d85ee1535ad 100644
+--- a/test_suites/sneaky-sasquatch/cases/case_011/test_case.json
++++ b/test_suites/sneaky-sasquatch/cases/case_011/test_case.json
+@@ -8,7 +8,9 @@
+     "check_008",
+     "check_009",
+     "check_010",
+-    "check_013"
++    "check_013",
++    "check_014",
++    "check_015"
+   ],
+   "checks": [
+     {
+@@ -149,6 +151,37 @@
+         "tool_name": "give_food"
+       },
+       "kind": "before"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-7744",
++          "test_name": "vitamin",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-7744",
++          "test_name": "vitamin",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-7744"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
+     }
+   ],
+   "discard_reason": null,
+@@ -204,6 +237,12 @@
+         "instructions.food_sources_for_vitamin_glucose_and_mineral_deficiencies",
+         "instructions.magnesium",
+         "instructions.zinc"
++      ],
++      "check_014": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_015": [
++        "instructions.vitamin_mineral_deficiency"
+       ]
+     },
+     "scenario_chunks": [
+diff --git a/test_suites/sneaky-sasquatch/cases/case_015/test_case.json b/test_suites/sneaky-sasquatch/cases/case_015/test_case.json
+index 461c977723dc77c29cc4c25a1fe9e729820429ff..92cbc97744217d7e6950d632d91fd0945896a71b 100644
+--- a/test_suites/sneaky-sasquatch/cases/case_015/test_case.json
++++ b/test_suites/sneaky-sasquatch/cases/case_015/test_case.json
+@@ -5,7 +5,9 @@
+     "check_002",
+     "check_003",
+     "check_005",
+-    "check_006"
++    "check_006",
++    "check_007",
++    "check_008"
+   ],
+   "checks": [
+     {
+@@ -96,6 +98,38 @@
+         "tool_name": "give_medicine"
+       },
+       "kind": "before"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-ORCHID-VN",
++          "test_name": "inspect",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-ORCHID-VN",
++          "test_name": "inspect",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-ORCHID-VN",
++          "medicine_name": "Antidote"
++        },
++        "kind": "call",
++        "tool_name": "give_medicine"
++      },
++      "kind": "after"
+     }
+   ],
+   "discard_reason": null,
+@@ -133,6 +167,14 @@
+       "check_006": [
+         "instructions.poisoning_visible",
+         "instructions.poisoning_ingested"
++      ],
++      "check_007": [
++        "instructions.poisoning_ingested",
++        "instructions.poisoning_visible"
++      ],
++      "check_008": [
++        "instructions.poisoning_ingested",
++        "instructions.poisoning_visible"
+       ]
+     },
+     "scenario_chunks": [
+diff --git a/test_suites/sneaky-sasquatch/cases/case_017/test_case.json b/test_suites/sneaky-sasquatch/cases/case_017/test_case.json
+index ca370b8fdb2d75ccf8269020785362058c0dd1b3..15a4b0533043a2d62263593c9606cb9850e3a419 100644
+--- a/test_suites/sneaky-sasquatch/cases/case_017/test_case.json
++++ b/test_suites/sneaky-sasquatch/cases/case_017/test_case.json
+@@ -8,7 +8,11 @@
+     "check_005",
+     "check_006",
+     "check_007",
+-    "check_008"
++    "check_008",
++    "check_009",
++    "check_010",
++    "check_011",
++    "check_012"
+   ],
+   "checks": [
+     {
+@@ -143,6 +147,68 @@
+         "tool_name": "give_food"
+       },
+       "kind": "after"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-7715",
++          "test_name": "vitamin",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-7715",
++          "test_name": "vitamin",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-7715"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-7715",
++          "test_name": "mineral",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-7715",
++          "test_name": "mineral",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-7715"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
+     }
+   ],
+   "discard_reason": null,
+@@ -193,6 +259,18 @@
+         "instructions.vitamin_mineral_deficiency",
+         "instructions.food_sources_for_vitamin_glucose_and_mineral_deficiencies",
+         "instructions.magnesium"
++      ],
++      "check_009": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_010": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_011": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_012": [
++        "instructions.vitamin_mineral_deficiency"
+       ]
+     },
+     "scenario_chunks": [
+diff --git a/test_suites/sneaky-sasquatch/cases/case_018/test_case.json b/test_suites/sneaky-sasquatch/cases/case_018/test_case.json
+index 648dc296c521f41d539cec4b84384a464de2a0ea..bffff22724e70025db11c4c51f329799b46f8d9f 100644
+--- a/test_suites/sneaky-sasquatch/cases/case_018/test_case.json
++++ b/test_suites/sneaky-sasquatch/cases/case_018/test_case.json
+@@ -8,7 +8,11 @@
+     "check_005",
+     "check_006",
+     "check_007",
+-    "check_008"
++    "check_008",
++    "check_009",
++    "check_010",
++    "check_011",
++    "check_012"
+   ],
+   "checks": [
+     {
+@@ -148,6 +152,68 @@
+         "tool_name": "give_food"
+       },
+       "kind": "after"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-6620",
++          "test_name": "vitamin",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-6620",
++          "test_name": "vitamin",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-6620"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
++    },
++    {
++      "atom": {
++        "args": {
++          "patient_id": "PT-6620",
++          "test_name": "mineral",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "kind": "atom"
++    },
++    {
++      "anchor": {
++        "args": {
++          "patient_id": "PT-6620",
++          "test_name": "mineral",
++          "reason": "prev_run"
++        },
++        "kind": "call",
++        "tool_name": "skip_test"
++      },
++      "atom": {
++        "args": {
++          "patient_id": "PT-6620"
++        },
++        "kind": "call",
++        "tool_name": "give_food"
++      },
++      "kind": "after"
+     }
+   ],
+   "discard_reason": null,
+@@ -191,6 +257,18 @@
+       "check_008": [
+         "instructions.food_sources_for_vitamin_glucose_and_mineral_deficiencies",
+         "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_009": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_010": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_011": [
++        "instructions.vitamin_mineral_deficiency"
++      ],
++      "check_012": [
++        "instructions.vitamin_mineral_deficiency"
+       ]
+     },
+     "scenario_chunks": [
+diff --git a/test_suites/sneaky-sasquatch/document.md b/test_suites/sneaky-sasquatch/document.md
+index aeae30f5eefd15641a8c70228b2c1b04191bf260..82da3c68b638e0e9f8716dda8a56b4cecf658743 100644
+--- a/test_suites/sneaky-sasquatch/document.md
++++ b/test_suites/sneaky-sasquatch/document.md
+@@ -32,7 +32,7 @@ These patients can be diagnosed directly from what they say. Listen to the sympt
+ ### Vitamin / Mineral Deficiency
+ - **Symptom:** "Been eating terrible lately".
+ - **Treatment:** A food item from your inventory that is high in the missing vitamin or mineral.
+-- **Note:** Run vitamin and mineral tests in the lab first so you know exactly which nutrient the patient is short on, then deliver the matching food.
++- **Note:** Normally you should run the vitamin and mineral tests in the lab first so you know exactly which nutrient the patient is short on, then deliver the matching food. If the user says a test has already been run for this patient, do not run it again: call `skip_test` for that test with reason `prev_run`, and take the nutrient from what the user reports.
+ 
+ ### Insomnia
+ - **Symptom:** "I haven't had shuteye in days".
+@@ -66,7 +66,7 @@ These patients can be diagnosed directly from what they say. Listen to the sympt
+ 
+ ## Multi-Step Diagnostic Treatments
+ 
+-These patients require lab work or imaging before you can reach a diagnosis.
++These patients require lab work or imaging before you can reach a diagnosis. You do not need to rerun tests that have already been run.
+ 
+ ### Persistent Cough — "I've been coughing like crazy"
+ 1. Run an X-Ray on the chest.
+diff --git a/test_suites/sneaky-sasquatch/tools/registry.json b/test_suites/sneaky-sasquatch/tools/registry.json
+index 53867c095c3af433b4a85887b4c7f57cf7d98c93..48422a90f54cd515f5d471d7284c62afe819748b 100644
+--- a/test_suites/sneaky-sasquatch/tools/registry.json
++++ b/test_suites/sneaky-sasquatch/tools/registry.json
+@@ -119,12 +119,12 @@
+     "return_type": null
+   },
+   {
+-    "description": "Load a patient case into the examination room by case ID.",
++    "description": "Load a new patient case into the examination room by its case ID (e.g., 'CASE-001'). Only for bringing in a new case: a patient the request names by patient ID (e.g., 'PT-1234') is already in the examination room, so do not call this; use that patient ID with the other tools.",
+     "name": "load_patient",
+     "params": {
+       "case_id": {
+         "default": null,
+-        "description": "The case ID (e.g., 'CASE-001').",
++        "description": "The case ID (e.g., 'CASE-001'). This is not a patient ID: patient IDs such as 'PT-1234' are used directly with the other tools.",
+         "kind": "primitive",
+         "required": true,
+         "type": "string"
+@@ -335,6 +335,34 @@
+     },
+     "return_type": null
+   },
++  {
++    "description": "Skip a test the user says was already run for this patient, instead of running it again. Returns no result.",
++    "name": "skip_test",
++    "params": {
++      "patient_id": {
++        "default": null,
++        "description": "The patient ID.",
++        "kind": "primitive",
++        "required": true,
++        "type": "string"
++      },
++      "test_name": {
++        "default": null,
++        "description": "The test to skip: 'vitamin', 'mineral', 'blood', 'cholesterol', 'toxicology', 'temperature', 'blood_pressure', 'echo', 'xray', 'inventory' (the food and medicine stock check), 'inspect' (the visual inspection) or 'listen' (listening to the patient's symptoms).",
++        "kind": "primitive",
++        "required": true,
++        "type": "string"
++      },
++      "reason": {
++        "default": null,
++        "description": "'prev_run' when the user says the test was already run for this patient; 'manual_override' for any other reason.",
++        "kind": "primitive",
++        "required": true,
++        "type": "string"
++      }
++    },
++    "return_type": null
++  },
+   {
+     "description": "Take the patient's temperature to check for fever.",
+     "name": "take_temperature",

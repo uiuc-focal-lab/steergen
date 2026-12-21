@@ -1,0 +1,31 @@
+// A mixed past/future policy (M12): every payment must follow an approval of the same
+// account, and that approval must be audited at some point — before the payment or after
+// it. `F` sits inside `O`, so no past monitor exists for the inner formula; the whole
+// formula compiles through first-order logic and MONA instead.
+policy AuditedApproval {
+  id : String
+  register account : String
+
+  event Approve[↓account]()
+    well_formed account in re"acct-[0-9]+"
+
+  eventLabel Approve[↓account]
+    matches Approve
+    when true
+
+  event Pay[↑account](local amount : Int)
+    well_formed amount > 0
+
+  eventLabel Pay[↑account]
+    matches Pay
+    when true
+
+  event Audit[↑account]()
+    well_formed true
+
+  eventLabel Audit[↑account]
+    matches Audit
+    when true
+
+  formula G(Pay[↑account] implies O(Approve[↓account] and F Audit[↑account]))
+}

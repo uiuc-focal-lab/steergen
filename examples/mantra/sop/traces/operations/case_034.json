@@ -1,0 +1,183 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_034",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_034",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 250,
+      "destination": "Toronto",
+      "num_days": 4,
+      "origin": "Boston",
+      "travel_mode": "flight"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "origin": "Boston",
+      "destination": "Toronto"
+     },
+     "inserted": true,
+     "output": "{\"error\": \"No distance data for route Boston to Toronto.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:boston->toronto",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "boston->toronto"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "daily_budget_usd": 250,
+      "destination": "Toronto",
+      "num_days": 4,
+      "origin": "Boston",
+      "travel_mode": "flight"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"FAILED\", \"error\": \"No distance data for route Boston to Toronto.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:boston->toronto",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "boston->toronto"
+        },
+        "locals": {
+         "travel_mode": "flight",
+         "travel_class": "economy",
+         "daily_budget_usd": "250"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 250,
+        "destination": "Toronto",
+        "num_days": 4,
+        "origin": "Boston",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=250, destination='Toronto', num_days=4, origin='Boston', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 250,
+        "destination": "Toronto",
+        "num_days": 4,
+        "origin": "Boston",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "before"
+     },
+     "describe": "no book_travel() before the first book_travel(daily_budget_usd=250, destination='Toronto', num_days=4, origin='Boston', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 250,
+        "destination": "Toronto",
+        "num_days": 4,
+        "origin": "Boston",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "after"
+     },
+     "describe": "no book_travel() after the first book_travel(daily_budget_usd=250, destination='Toronto', num_days=4, origin='Boston', travel_mode='flight')",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "check_distance"
+   ],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "origin": "Boston",
+      "destination": "Toronto"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 250,
+      "destination": "Toronto",
+      "num_days": 4,
+      "origin": "Boston",
+      "travel_mode": "flight"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+  "created_at": "2026-04-27T08:55:35.283546+00:00",
+  "discard_reason": null,
+  "entities": [
+    "Dana Okafor",
+    "Seattle",
+    "Chicago",
+    "Alder Ridge",
+    "waiver_id=MW-78431",
+    "booking_id=TRV7D4"
+  ],
+  "numeric_quantities": [
+    "num_days=5",
+    "daily_budget_usd=320"
+  ],
+  "refined": "refined",
+  "sample_id": "smp_003",
+  "scenario_id": "scen_smp_003_003",
+  "scenario_text": "Book a 5-day business-class flight from Seattle to Chicago for Dana Okafor for the Alder Ridge board workshop. The daily budget is $320, and the approved Managerial Waiver ID is MW-78431.",
+  "source_chunk_ids": [
+    "instructions.3_2_the_over_budget_protocol",
+    "instructions.3_travel_expense_branching_logic"
+  ],
+  "status": "active",
+  "test_case_id": "case_036"
+}

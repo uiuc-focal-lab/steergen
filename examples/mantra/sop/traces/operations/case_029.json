@@ -1,0 +1,248 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_029",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_029",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {
+      "item_name": "AsterDock Pro"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "ADP-7F2M",
+      "priority": true,
+      "quantity": 1
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "AsterDock Pro"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"ADP-7F2M\", \"name\": \"AsterDock Pro\", \"category\": \"workstation\", \"price\": 2000, \"status\": \"out_of_stock\", \"quantity\": 100, \"lead_time_days\": 6}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:ADP-7F2M",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "ADP-7F2M"
+        },
+        "locals": {
+         "in_stock": false,
+         "lead_time_days": 6,
+         "unit_price": "2000"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "create_purchase_order",
+     "args": {
+      "item_id": "ADP-7F2M",
+      "priority": true,
+      "quantity": 1
+     },
+     "inserted": false,
+     "output": "{\"status\": \"SUBMITTED\", \"po_id\": \"PO-20261002230008\", \"po_type\": \"Priority PO\", \"item_name\": \"AsterDock Pro\", \"quantity\": 1, \"total_cost\": 2000, \"estimated_lead_time_days\": 6}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "create_purchase_order",
+       "slice": "hw:ADP-7F2M",
+       "event": {
+        "part": "hardware",
+        "action": "create_purchase_order",
+        "payload": {
+         "item": "ADP-7F2M"
+        },
+        "locals": {
+         "priority": true,
+         "quantity": 1
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:ADP-7F2M",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "ADP-7F2M",
+         "order": "PO-20261002230008"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "AsterDock Pro"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='AsterDock Pro')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "ADP-7F2M",
+        "priority": true,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "some create_purchase_order(item_id='ADP-7F2M', priority=True, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "AsterDock Pro"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "item_id": "ADP-7F2M",
+        "priority": true,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "follows"
+     },
+     "describe": "check_inventory(item_name='AsterDock Pro') happens, and later create_purchase_order(item_id='ADP-7F2M', priority=True, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {
+        "priority": false
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order(priority=False)",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "atom"
+     },
+     "describe": "never assign_warehouse_picker()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "atom"
+     },
+     "describe": "never check_legacy_portal()",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "AsterDock Pro"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "priority": true
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order(priority=True) before the first check_inventory(item_name='AsterDock Pro')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "AsterDock Pro"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "ADP-7F2M",
+      "priority": true,
+      "quantity": 1
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

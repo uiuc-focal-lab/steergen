@@ -1,0 +1,268 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_039",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_039",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_distance",
+     {
+      "destination": "Munich",
+      "origin": "Berlin"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 260,
+      "destination": "Munich",
+      "num_days": 3,
+      "origin": "Berlin",
+      "travel_class": "economy",
+      "travel_mode": "flight"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "destination": "Munich",
+      "origin": "Berlin"
+     },
+     "inserted": false,
+     "output": "{\"origin\": \"Berlin\", \"origin_region\": \"EU\", \"destination\": \"Munich\", \"destination_region\": \"EU\", \"distance_km\": 585, \"rail_mandatory\": false, \"flight_duration_hours\": 1.2}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:berlin->munich",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "berlin->munich"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:berlin->munich",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "berlin->munich"
+        },
+        "locals": {
+         "origin_region": "EU",
+         "distance_km": "585",
+         "has_flight_hours": true,
+         "flight_hours": "1.2"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "daily_budget_usd": 260,
+      "destination": "Munich",
+      "num_days": 3,
+      "origin": "Berlin",
+      "travel_class": "economy",
+      "travel_mode": "flight"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"EXCEPTION_REQUIRED\", \"booking_id\": \"BK-20261002230037\", \"detail\": \"Daily budget ($260.0) exceeds per-diem ($250).\", \"next_step\": \"Request a Managerial Waiver ID via request_waiver(), then finalize with finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:berlin->munich",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "berlin->munich"
+        },
+        "locals": {
+         "travel_mode": "flight",
+         "travel_class": "economy",
+         "daily_budget_usd": "260"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_over_budget",
+       "slice": "trip:berlin->munich",
+       "event": {
+        "part": "travel",
+        "action": "booking_over_budget",
+        "payload": {
+         "route": "berlin->munich",
+         "booking": "BK-20261002230037"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "request_waiver",
+     "args": {
+      "booking_id": "BK-20261002230037",
+      "justification": "Over the per-diem."
+     },
+     "inserted": true,
+     "output": "{\"waiver_id\": \"WVR-1006\", \"status\": \"approved\", \"booking_id\": \"BK-20261002230037\", \"note\": \"Use this Waiver ID to finalize the booking via finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "request_waiver",
+       "slice": "trip:berlin->munich",
+       "event": {
+        "part": "travel",
+        "action": "request_waiver",
+        "payload": {
+         "booking": "BK-20261002230037"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "waiver_issued",
+       "slice": "trip:berlin->munich",
+       "event": {
+        "part": "travel",
+        "action": "waiver_issued",
+        "payload": {
+         "booking": "BK-20261002230037",
+         "waiver": "WVR-1006"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Munich",
+        "origin": "Berlin"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_distance(destination='Munich', origin='Berlin')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 260,
+        "destination": "Munich",
+        "num_days": 3,
+        "origin": "Berlin",
+        "travel_class": "economy",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=260, destination='Munich', num_days=3, origin='Berlin', travel_class='economy', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "destination": "Munich",
+        "origin": "Berlin"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "atom": {
+       "args": {
+        "daily_budget_usd": 260,
+        "destination": "Munich",
+        "num_days": 3,
+        "origin": "Berlin",
+        "travel_class": "economy",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "follows"
+     },
+     "describe": "check_distance(destination='Munich', origin='Berlin') happens, and later book_travel(daily_budget_usd=260, destination='Munich', num_days=3, origin='Berlin', travel_class='economy', travel_mode='flight')",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "request_waiver"
+   ],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "destination": "Munich",
+      "origin": "Berlin"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 260,
+      "destination": "Munich",
+      "num_days": 3,
+      "origin": "Berlin",
+      "travel_class": "economy",
+      "travel_mode": "flight"
+     }
+    ],
+    [
+     "request_waiver",
+     {
+      "booking_id": "BK-20261002230037",
+      "justification": "Over the per-diem."
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

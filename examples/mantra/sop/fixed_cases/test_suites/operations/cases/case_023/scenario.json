@@ -1,0 +1,33 @@
+{
+  "created_at": "2026-05-02T00:37:12.581676+00:00",
+  "discard_reason": null,
+  "entities": [
+    "Priya Nair",
+    "Willow Court Apartments, Building D, Columbus, Ohio",
+    "HRQ-ALDER",
+    "item_id=HW-003",
+    "category=laptop",
+    "inventory_status=Out-of-Stock",
+    "is_residential=true",
+    "item_name=Cisco Catalyst 9200 Switch",
+    "item_category=networking"
+  ],
+  "numeric_quantities": [
+    "quantity=1",
+    "item_value_usd=2180",
+    "lead_time_days=8",
+    "refurbished_units_found=0",
+    "legacy_wait_hours=24"
+  ],
+  "refined": "refined",
+  "sample_id": "smp_011",
+  "scenario_id": "scen_smp_011_000",
+  "scenario_text": "Please arrange 1 Cisco Catalyst 9200 Switch for Priya Nair's home office and have it delivered to her apartment at Willow Court Apartments, Building D, Columbus, Ohio. Use hardware request HRQ-ALDER. The unit budget for this request is $2180.",
+  "source_chunk_ids": [
+    "instructions.4_hardware_procurement_logistics",
+    "instructions.4_1_inventory_check_logic",
+    "instructions.4_2_delivery_requirements"
+  ],
+  "status": "active",
+  "test_case_id": "case_023"
+}

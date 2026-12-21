@@ -1,0 +1,111 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_044",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_044",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {
+      "item_name": "HelixCharge laptop charger"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "HelixCharge laptop charger"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"HC-CG91\", \"name\": \"HelixCharge laptop charger\", \"category\": \"power\", \"price\": 100, \"status\": \"in_stock\", \"quantity\": 100, \"lead_time_days\": 0}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:HC-CG91",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "HC-CG91"
+        },
+        "locals": {
+         "in_stock": true,
+         "lead_time_days": 0,
+         "unit_price": "100"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "HelixCharge laptop charger"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='HelixCharge laptop charger')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order()",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "never book_travel()",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "HelixCharge laptop charger"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

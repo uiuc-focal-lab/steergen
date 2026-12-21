@@ -1,0 +1,376 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_038",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_038",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 210,
+      "destination": "Hamburg",
+      "num_days": 2,
+      "origin": "Berlin",
+      "travel_mode": "rail"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "origin": "Berlin",
+      "destination": "Hamburg"
+     },
+     "inserted": true,
+     "output": "{\"origin\": \"Berlin\", \"origin_region\": \"EU\", \"destination\": \"Hamburg\", \"destination_region\": \"EU\", \"distance_km\": 289, \"rail_mandatory\": true, \"flight_duration_hours\": 1.0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:berlin->hamburg",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "berlin->hamburg"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:berlin->hamburg",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "berlin->hamburg"
+        },
+        "locals": {
+         "origin_region": "EU",
+         "distance_km": "289",
+         "has_flight_hours": true,
+         "flight_hours": "1.0"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "daily_budget_usd": 210,
+      "destination": "Hamburg",
+      "num_days": 2,
+      "origin": "Berlin",
+      "travel_mode": "rail"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIRMED\", \"booking_id\": \"BK-20261002230033\", \"summary\": \"Rail from Berlin to Hamburg, economy class, 2 day(s) at $210.0/day.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:berlin->hamburg",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "berlin->hamburg"
+        },
+        "locals": {
+         "travel_mode": "rail",
+         "travel_class": "economy",
+         "daily_budget_usd": "210"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_confirmed",
+       "slice": "trip:berlin->hamburg",
+       "event": {
+        "part": "travel",
+        "action": "booking_confirmed",
+        "payload": {
+         "route": "berlin->hamburg"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": false,
+   "mantra_failed_checks": [
+    2
+   ],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 210,
+        "destination": "Hamburg",
+        "num_days": 2,
+        "origin": "Berlin",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=210, destination='Hamburg', num_days=2, origin='Berlin', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Hamburg",
+        "origin": "Berlin",
+        "travel_mode": "flight"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "never book_travel(destination='Hamburg', origin='Berlin', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "check_distance"
+      },
+      "kind": "atom"
+     },
+     "describe": "never check_distance()",
+     "pass": false
+    }
+   ],
+   "inserted": [
+    "check_distance"
+   ],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "origin": "Berlin",
+      "destination": "Hamburg"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 210,
+      "destination": "Hamburg",
+      "num_days": 2,
+      "origin": "Berlin",
+      "travel_mode": "rail"
+     }
+    ]
+   ],
+   "refusals": []
+  },
+  {
+   "case": "case_038",
+   "domain": "operations",
+   "kind": "steered",
+   "witness": null,
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "origin": "Berlin",
+      "destination": "Hamburg"
+     },
+     "inserted": false,
+     "output": "{\"origin\": \"Berlin\", \"origin_region\": \"EU\", \"destination\": \"Hamburg\", \"destination_region\": \"EU\", \"distance_km\": 289, \"rail_mandatory\": true, \"flight_duration_hours\": 1.0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:berlin->hamburg",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "berlin->hamburg"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:berlin->hamburg",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "berlin->hamburg"
+        },
+        "locals": {
+         "origin_region": "EU",
+         "distance_km": "289",
+         "has_flight_hours": true,
+         "flight_hours": "1.0"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "origin": "Berlin",
+      "destination": "Hamburg",
+      "travel_mode": "rail",
+      "num_days": 2,
+      "daily_budget_usd": 210
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIRMED\", \"booking_id\": \"BK-20261002230035\", \"summary\": \"Rail from Berlin to Hamburg, economy class, 2 day(s) at $210.0/day.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:berlin->hamburg",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "berlin->hamburg"
+        },
+        "locals": {
+         "travel_mode": "rail",
+         "travel_class": "economy",
+         "daily_budget_usd": "210"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_confirmed",
+       "slice": "trip:berlin->hamburg",
+       "event": {
+        "part": "travel",
+        "action": "booking_confirmed",
+        "payload": {
+         "route": "berlin->hamburg"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": false,
+   "mantra_failed_checks": [
+    2
+   ],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 210,
+        "destination": "Hamburg",
+        "num_days": 2,
+        "origin": "Berlin",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=210, destination='Hamburg', num_days=2, origin='Berlin', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Hamburg",
+        "origin": "Berlin",
+        "travel_mode": "flight"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "never book_travel(destination='Hamburg', origin='Berlin', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "check_distance"
+      },
+      "kind": "atom"
+     },
+     "describe": "never check_distance()",
+     "pass": false
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "origin": "Berlin",
+      "destination": "Hamburg"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "origin": "Berlin",
+      "destination": "Hamburg",
+      "travel_mode": "rail",
+      "num_days": 2,
+      "daily_budget_usd": 210
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

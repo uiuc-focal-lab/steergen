@@ -1,0 +1,219 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_030",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_030",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {
+      "item_name": "MeridianView Ultra"
+     }
+    ],
+    [
+     "check_legacy_portal",
+     {
+      "item_id": "MVU-5T4R"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "MeridianView Ultra"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"MVU-5T4R\", \"name\": \"MeridianView Ultra monitor\", \"category\": \"monitor\", \"price\": 1999, \"status\": \"out_of_stock\", \"quantity\": 100, \"lead_time_days\": 10}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:MVU-5T4R",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "MVU-5T4R"
+        },
+        "locals": {
+         "in_stock": false,
+         "lead_time_days": 10,
+         "unit_price": "1999"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "check_legacy_portal",
+     "args": {
+      "item_id": "MVU-5T4R"
+     },
+     "inserted": false,
+     "output": "{\"search_completed\": true, \"simulated_wait_hours\": 24, \"results_count\": 0, \"available_count\": 0, \"units\": []}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_legacy_portal",
+       "slice": "hw:MVU-5T4R",
+       "event": {
+        "part": "hardware",
+        "action": "check_legacy_portal",
+        "payload": {
+         "item": "MVU-5T4R"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "legacy_portal_searched",
+       "slice": "hw:MVU-5T4R",
+       "event": {
+        "part": "hardware",
+        "action": "legacy_portal_searched",
+        "payload": {
+         "item": "MVU-5T4R"
+        },
+        "locals": {
+         "available_count": 0
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "MeridianView Ultra"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='MeridianView Ultra')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "MVU-5T4R"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_legacy_portal(item_id='MVU-5T4R')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "MeridianView Ultra"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "item_id": "MVU-5T4R"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "after"
+     },
+     "describe": "every check_legacy_portal(item_id='MVU-5T4R') comes after some check_inventory(item_name='MeridianView Ultra')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "atom"
+     },
+     "describe": "never assign_warehouse_picker()",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "MeridianView Ultra"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "before"
+     },
+     "describe": "no check_legacy_portal() before the first check_inventory(item_name='MeridianView Ultra')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "MeridianView Ultra"
+     }
+    ],
+    [
+     "check_legacy_portal",
+     {
+      "item_id": "MVU-5T4R"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

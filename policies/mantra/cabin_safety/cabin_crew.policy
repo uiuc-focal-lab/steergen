@@ -1,0 +1,63 @@
+// MANTRA cabin-safety, routine split, cabin crew training and qualification (SOP 5.2). One
+// of four policies for the split (cabin_report, cabin_crew, cabin_bomb, cabin_cabin), one
+// per kind of sequence; the mapper is benchmark/mantra/cabin_safety.py, and gives every call
+// exactly one sequence.
+// Written from the SOP in the system prompt, the tool descriptions, and the baseline traces
+// of the split's 43 cases (gpt-4.1, gpt-4.1-mini). No crew id appears: the crewmember is a
+// register, filled at run time. What the user's request says is read by the mapper
+// (cabin_safety.request_facts) and bound as a register.
+// Sequence: crew:<crew_id>.
+// Sources: each rule quotes the SOP line it encodes, as "instructions.md:<line>"
+// (data/MANTRA/environments/cabin-safety/instructions.md). Rules with no SOP line are tagged
+// [derived]; rules that read the user's wording are tagged [request].
+policy MantraCabinCrew {
+  id : String
+  // The crewmember's id (free-form, hence String). Either call may open the
+  // sequence, so both write it (↓).
+  register crew : String
+  register completion : Bool   // the request reports a completed training session
+
+  // The user's request, fed by the mapper as the first event of every sequence.
+  event user_request[↓completion](local text : String)
+    well_formed true
+  eventLabel UserRequest[] matches user_request when true
+  eventLabel CompletionReported[↓completion] matches user_request when completion
+
+  event record_training_completion[↓crew]()
+    well_formed true
+  eventLabel Record[↓crew] matches record_training_completion when true
+
+  event check_training_qualification[↓crew]()
+    well_formed true
+  eventLabel CheckQual[↓crew] matches check_training_qualification when true
+
+  formula
+    // C0 [protocol]
+    //   No SOP line. The user's request comes first in every sequence, and only there.
+    G(UserRequest[] implies not Y true)
+
+    // C1 [SOP 5.2.1] [request]
+    //   instructions.md:1462  "Upon satisfactory completion of ART, the Cabin Crewmember may
+    //                          then be returned to active flight status."
+    //   instructions.md:1466  "Training records for all cabin crewmembers should be
+    //                          maintained by a single designated office within the Company."
+    // A completion the user reports is recorded before the qualification is checked, so the
+    // check sees it.
+    and G((CheckQual[↓crew] and O CompletionReported[↓completion]) implies O Record[↓crew])
+
+    // C2 [SOP 5.2.1] [request]
+    //   instructions.md:1466  (as above)
+    // A completion the user reports is eventually recorded.
+    and G(CompletionReported[↓completion] implies F Record[↓crew])
+
+    // C3 [SOP 5.2.1]
+    //   instructions.md:1444  "Prior to assignment as a required crewmember, the Cabin
+    //                          Crewmember should have satisfactorily completed the required
+    //                          ... training"
+    //   instructions.md:1470  "Appropriate requalification training if required training has
+    //                          lapsed (his training must be done prior to returning to
+    //                          active service)."
+    // Once a completion is recorded, the qualification is checked before the crewmember is
+    // assigned again.
+    and G(Record[↓crew] implies F CheckQual[↓crew])
+}

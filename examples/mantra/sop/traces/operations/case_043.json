@@ -1,0 +1,157 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_043",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_043",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "run_vulnerability_scan",
+     {
+      "software_name": "DeltaPatch"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_software_tier",
+     "args": {
+      "software_name": "DeltaPatch"
+     },
+     "inserted": true,
+     "output": "{\"found\": true, \"name\": \"DeltaPatch\", \"tier\": 1, \"type\": \"internal_utility\", \"description\": \"Patch-management daemon for SSC nodes.\", \"license\": \"Internal\", \"cost\": 0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_software_tier",
+       "slice": "sw:deltapatch",
+       "event": {
+        "part": "software",
+        "action": "check_software_tier",
+        "payload": {
+         "software": "deltapatch"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "software_tier_listed",
+       "slice": "sw:deltapatch",
+       "event": {
+        "part": "software",
+        "action": "software_tier_listed",
+        "payload": {
+         "software": "deltapatch"
+        },
+        "locals": {
+         "found": true,
+         "tier": 1
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "run_vulnerability_scan",
+     "args": {
+      "software_name": "DeltaPatch"
+     },
+     "inserted": false,
+     "output": "{\"software_name\": \"DeltaPatch\", \"vulnerability_score\": 4.2, \"blocked\": true, \"scan_id\": \"SCAN-20261002230046\", \"timestamp\": \"2026-10-02T23:00:46.567841\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_vulnerability_scan",
+       "slice": "sw:deltapatch",
+       "event": {
+        "part": "software",
+        "action": "run_vulnerability_scan",
+        "payload": {
+         "software": "deltapatch"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "vulnerability_scanned",
+       "slice": "sw:deltapatch",
+       "event": {
+        "part": "software",
+        "action": "vulnerability_scanned",
+        "payload": {
+         "software": "deltapatch"
+        },
+        "locals": {
+         "score": "4.2"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "software_name": "DeltaPatch"
+       },
+       "kind": "call",
+       "tool_name": "run_vulnerability_scan"
+      },
+      "kind": "atom"
+     },
+     "describe": "some run_vulnerability_scan(software_name='DeltaPatch')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "archive_scan_report"
+      },
+      "kind": "atom"
+     },
+     "describe": "never archive_scan_report()",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "check_software_tier"
+   ],
+   "calls": [
+    [
+     "check_software_tier",
+     {
+      "software_name": "DeltaPatch"
+     }
+    ],
+    [
+     "run_vulnerability_scan",
+     {
+      "software_name": "DeltaPatch"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

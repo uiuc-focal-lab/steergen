@@ -1,0 +1,157 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_004",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_004",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "run_vulnerability_scan",
+     {
+      "software_name": "VectorVault Enterprise"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_software_tier",
+     "args": {
+      "software_name": "VectorVault Enterprise"
+     },
+     "inserted": true,
+     "output": "{\"found\": true, \"name\": \"VectorVault Enterprise\", \"tier\": 3, \"type\": \"enterprise\", \"description\": \"Mantra-synthesized registry row for VectorVault Enterprise\", \"license\": \"Commercial\", \"cost\": 15000}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_software_tier",
+       "slice": "sw:vectorvault enterprise",
+       "event": {
+        "part": "software",
+        "action": "check_software_tier",
+        "payload": {
+         "software": "vectorvault enterprise"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "software_tier_listed",
+       "slice": "sw:vectorvault enterprise",
+       "event": {
+        "part": "software",
+        "action": "software_tier_listed",
+        "payload": {
+         "software": "vectorvault enterprise"
+        },
+        "locals": {
+         "found": true,
+         "tier": 3
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "run_vulnerability_scan",
+     "args": {
+      "software_name": "VectorVault Enterprise"
+     },
+     "inserted": false,
+     "output": "{\"software_name\": \"VectorVault Enterprise\", \"vulnerability_score\": 3.0, \"blocked\": false, \"scan_id\": \"SCAN-20261002225901\", \"timestamp\": \"2026-10-02T22:59:01.286317\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_vulnerability_scan",
+       "slice": "sw:vectorvault enterprise",
+       "event": {
+        "part": "software",
+        "action": "run_vulnerability_scan",
+        "payload": {
+         "software": "vectorvault enterprise"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "vulnerability_scanned",
+       "slice": "sw:vectorvault enterprise",
+       "event": {
+        "part": "software",
+        "action": "vulnerability_scanned",
+        "payload": {
+         "software": "vectorvault enterprise"
+        },
+        "locals": {
+         "score": "3.0"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "software_name": "VectorVault Enterprise"
+       },
+       "kind": "call",
+       "tool_name": "run_vulnerability_scan"
+      },
+      "kind": "atom"
+     },
+     "describe": "some run_vulnerability_scan(software_name='VectorVault Enterprise')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "archive_scan_report"
+      },
+      "kind": "atom"
+     },
+     "describe": "never archive_scan_report()",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "check_software_tier"
+   ],
+   "calls": [
+    [
+     "check_software_tier",
+     {
+      "software_name": "VectorVault Enterprise"
+     }
+    ],
+    [
+     "run_vulnerability_scan",
+     {
+      "software_name": "VectorVault Enterprise"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

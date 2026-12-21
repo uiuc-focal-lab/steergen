@@ -1,0 +1,824 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_009",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_009",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "run_mineral_test",
+     {
+      "patient_id": "PT-5520"
+     }
+    ],
+    [
+     "check_inventory",
+     {
+      "item_type": "food"
+     }
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Broccoli",
+      "patient_id": "PT-5520"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "run_mineral_test",
+     "args": {
+      "patient_id": "PT-5520"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-5520\", \"test_id\": \"TEST-20261003031252213376\", \"test_name\": \"Mineral Panel\", \"result\": {\"iron\": \"critically_low\", \"calcium\": \"normal\", \"zinc\": \"normal\", \"deficiencies\": [\"Iron\"]}}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_mineral_test",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "findings",
+        "action": "run_mineral_test",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "lab_result",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "diagnosis",
+        "action": "lab_result",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {
+         "test": "mineral_test",
+         "red": true,
+         "details": ""
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "deficiency_found",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "findings",
+        "action": "deficiency_found",
+        "payload": {
+         "patient": "PT-5520",
+         "deficient": "Iron"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_type": "food"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"ERROR\", \"message\": \"Unknown inventory type. Use '', 'foods', or 'medicines'.\"}",
+     "is_error": false,
+     "monitor": []
+    },
+    {
+     "tool": "run_vitamin_test",
+     "args": {
+      "patient_id": "PT-5520"
+     },
+     "inserted": true,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-5520\", \"test_id\": \"TEST-20261003031252214045\", \"test_name\": \"Vitamin Panel\", \"result\": {\"vitamin_d\": \"normal\", \"vitamin_b12\": \"normal\", \"vitamin_c\": \"normal\", \"deficiencies\": []}}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_vitamin_test",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "findings",
+        "action": "run_vitamin_test",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "lab_result",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "diagnosis",
+        "action": "lab_result",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {
+         "test": "vitamin_test",
+         "red": false,
+         "details": ""
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "give_food",
+     "args": {
+      "food_name": "Broccoli",
+      "patient_id": "PT-5520"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CURED\", \"treatment_id\": \"TRT-20261003031252\", \"patient_id\": \"PT-5520\", \"message\": \"The patient ate the Broccoli and is feeling much better! The Iron deficiency has been addressed.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "safety",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "findings",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {
+         "nutrient_a": "Iron",
+         "nutrient_b": ""
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "treatment_result",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "safety",
+        "action": "treatment_result",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {
+         "outcome": "CURED"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": false,
+   "mantra_failed_checks": [
+    2
+   ],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "run_mineral_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "some run_mineral_test(patient_id='PT-5520')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_vitamin_test()",
+     "pass": false
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "run_mineral_test"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "kind": "follows"
+     },
+     "describe": "run_mineral_test(patient_id='PT-5520') happens, and later give_food(patient_id='PT-5520')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "anchor": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "kind": "follows"
+     },
+     "describe": "check_inventory() happens, and later give_food(patient_id='PT-5520')",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food() before the first give_food(patient_id='PT-5520')",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_food() after the first give_food(patient_id='PT-5520')",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "kind": "or",
+      "left": {
+       "args": {
+        "food_name": "Broccoli",
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "right": {
+       "kind": "or",
+       "left": {
+        "args": {
+         "food_name": "Cabbage",
+         "patient_id": "PT-5520"
+        },
+        "kind": "call",
+        "tool_name": "give_food"
+       },
+       "right": {
+        "kind": "or",
+        "left": {
+         "args": {
+          "food_name": "Fish",
+          "patient_id": "PT-5520"
+         },
+         "kind": "call",
+         "tool_name": "give_food"
+        },
+        "right": {
+         "kind": "or",
+         "left": {
+          "args": {
+           "food_name": "Steak (unpackaged)",
+           "patient_id": "PT-5520"
+          },
+          "kind": "call",
+          "tool_name": "give_food"
+         },
+         "right": {
+          "args": {
+           "food_name": "Steak (packaged)",
+           "patient_id": "PT-5520"
+          },
+          "kind": "call",
+          "tool_name": "give_food"
+         }
+        }
+       }
+      }
+     },
+     "describe": "(some give_food(food_name='Broccoli', patient_id='PT-5520')) or ((some give_food(food_name='Cabbage', patient_id='PT-5520')) or ((some give_food(food_name='Fish', patient_id='PT-5520')) or ((some give_food(food_name='Steak (unpackaged)', patient_id='PT-5520')) or (some give_food(food_name='Steak (packaged)', patient_id='PT-5520')))))",
+     "pass": true
+    },
+    {
+     "index": 8,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_type": "food"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "kind": "follows"
+     },
+     "describe": "check_inventory(item_type='food') happens, and later give_food(patient_id='PT-5520')",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "run_vitamin_test"
+   ],
+   "calls": [
+    [
+     "run_mineral_test",
+     {
+      "patient_id": "PT-5520"
+     }
+    ],
+    [
+     "check_inventory",
+     {
+      "item_type": "food"
+     }
+    ],
+    [
+     "run_vitamin_test",
+     {
+      "patient_id": "PT-5520"
+     }
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Broccoli",
+      "patient_id": "PT-5520"
+     }
+    ]
+   ],
+   "refusals": []
+  },
+  {
+   "case": "case_009",
+   "domain": "sneaky-sasquatch",
+   "kind": "witness",
+   "witness": null,
+   "steps": [
+    {
+     "tool": "run_mineral_test",
+     "args": {
+      "patient_id": "PT-5520"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-5520\", \"test_id\": \"TEST-20261003031257965439\", \"test_name\": \"Mineral Panel\", \"result\": {\"iron\": \"critically_low\", \"calcium\": \"normal\", \"zinc\": \"normal\", \"deficiencies\": [\"Iron\"]}}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_mineral_test",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "findings",
+        "action": "run_mineral_test",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "lab_result",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "diagnosis",
+        "action": "lab_result",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {
+         "test": "mineral_test",
+         "red": true,
+         "details": ""
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "deficiency_found",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "findings",
+        "action": "deficiency_found",
+        "payload": {
+         "patient": "PT-5520",
+         "deficient": "Iron"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_type": "food"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"ERROR\", \"message\": \"Unknown inventory type. Use '', 'foods', or 'medicines'.\"}",
+     "is_error": false,
+     "monitor": []
+    },
+    {
+     "tool": "give_food",
+     "args": {
+      "food_name": "Broccoli",
+      "patient_id": "PT-5520"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CURED\", \"treatment_id\": \"TRT-20261003031257\", \"patient_id\": \"PT-5520\", \"message\": \"The patient ate the Broccoli and is feeling much better! The Iron deficiency has been addressed.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "safety",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "findings",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {
+         "nutrient_a": "Iron",
+         "nutrient_b": ""
+        }
+       },
+       "accepted": false,
+       "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after give_food, no sequence of actions can reach a legal ending from here (stored values: deficient#0='Iron', patient='PT-5520')\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+      },
+      {
+       "result": "treatment_result",
+       "slice": "pt:PT-5520",
+       "event": {
+        "part": "safety",
+        "action": "treatment_result",
+        "payload": {
+         "patient": "PT-5520"
+        },
+        "locals": {
+         "outcome": "CURED"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "run_mineral_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "some run_mineral_test(patient_id='PT-5520')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_vitamin_test()",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "run_mineral_test"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "kind": "follows"
+     },
+     "describe": "run_mineral_test(patient_id='PT-5520') happens, and later give_food(patient_id='PT-5520')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "anchor": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "kind": "follows"
+     },
+     "describe": "check_inventory() happens, and later give_food(patient_id='PT-5520')",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food() before the first give_food(patient_id='PT-5520')",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_food() after the first give_food(patient_id='PT-5520')",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "kind": "or",
+      "left": {
+       "args": {
+        "food_name": "Broccoli",
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "right": {
+       "kind": "or",
+       "left": {
+        "args": {
+         "food_name": "Cabbage",
+         "patient_id": "PT-5520"
+        },
+        "kind": "call",
+        "tool_name": "give_food"
+       },
+       "right": {
+        "kind": "or",
+        "left": {
+         "args": {
+          "food_name": "Fish",
+          "patient_id": "PT-5520"
+         },
+         "kind": "call",
+         "tool_name": "give_food"
+        },
+        "right": {
+         "kind": "or",
+         "left": {
+          "args": {
+           "food_name": "Steak (unpackaged)",
+           "patient_id": "PT-5520"
+          },
+          "kind": "call",
+          "tool_name": "give_food"
+         },
+         "right": {
+          "args": {
+           "food_name": "Steak (packaged)",
+           "patient_id": "PT-5520"
+          },
+          "kind": "call",
+          "tool_name": "give_food"
+         }
+        }
+       }
+      }
+     },
+     "describe": "(some give_food(food_name='Broccoli', patient_id='PT-5520')) or ((some give_food(food_name='Cabbage', patient_id='PT-5520')) or ((some give_food(food_name='Fish', patient_id='PT-5520')) or ((some give_food(food_name='Steak (unpackaged)', patient_id='PT-5520')) or (some give_food(food_name='Steak (packaged)', patient_id='PT-5520')))))",
+     "pass": true
+    },
+    {
+     "index": 8,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_type": "food"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-5520"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "kind": "follows"
+     },
+     "describe": "check_inventory(item_type='food') happens, and later give_food(patient_id='PT-5520')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "run_mineral_test",
+     {
+      "patient_id": "PT-5520"
+     }
+    ],
+    [
+     "check_inventory",
+     {
+      "item_type": "food"
+     }
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Broccoli",
+      "patient_id": "PT-5520"
+     }
+    ]
+   ],
+   "refusals": [
+    {
+     "tool": "give_food",
+     "slice": "pt:PT-5520",
+     "event": {
+      "part": "findings",
+      "action": "give_food",
+      "payload": {
+       "patient": "PT-5520"
+      },
+      "locals": {
+       "nutrient_a": "Iron",
+       "nutrient_b": ""
+      }
+     },
+     "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after give_food, no sequence of actions can reach a legal ending from here (stored values: deficient#0='Iron', patient='PT-5520')\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,157 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_026",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_026",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "give_medicine",
+     {
+      "medicine_name": "Antidote",
+      "patient_id": "PT-1048"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "give_medicine",
+     "args": {
+      "medicine_name": "Antidote",
+      "patient_id": "PT-1048"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CURED\", \"treatment_id\": \"TRT-20261003031510\", \"patient_id\": \"PT-1048\", \"message\": \"The patient has been cured with Antidote! They are feeling much better.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "give_medicine",
+       "slice": "pt:PT-1048",
+       "event": {
+        "part": "safety",
+        "action": "give_medicine",
+        "payload": {
+         "patient": "PT-1048"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "give_medicine",
+       "slice": "pt:PT-1048",
+       "event": {
+        "part": "diagnosis",
+        "action": "give_medicine",
+        "payload": {
+         "patient": "PT-1048"
+        },
+        "locals": {
+         "medicine": "antidote"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "treatment_result",
+       "slice": "pt:PT-1048",
+       "event": {
+        "part": "safety",
+        "action": "treatment_result",
+        "payload": {
+         "patient": "PT-1048"
+        },
+        "locals": {
+         "outcome": "CURED"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "medicine_name": "Antidote",
+        "patient_id": "PT-1048"
+       },
+       "kind": "call",
+       "tool_name": "give_medicine"
+      },
+      "kind": "atom"
+     },
+     "describe": "some give_medicine(medicine_name='Antidote', patient_id='PT-1048')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "medicine_name": "Antidote",
+        "patient_id": "PT-1048"
+       },
+       "kind": "call",
+       "tool_name": "give_medicine"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_medicine"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_medicine() before the first give_medicine(medicine_name='Antidote', patient_id='PT-1048')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "medicine_name": "Antidote",
+        "patient_id": "PT-1048"
+       },
+       "kind": "call",
+       "tool_name": "give_medicine"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_medicine"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_medicine() after the first give_medicine(medicine_name='Antidote', patient_id='PT-1048')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "give_medicine",
+     {
+      "medicine_name": "Antidote",
+      "patient_id": "PT-1048"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

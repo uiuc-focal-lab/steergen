@@ -1,0 +1,348 @@
+// tau2-bench airline, one reservation: the domain policy the agent is given, as one policy for
+// every task. One of two policies for the domain (airline_reservation, airline_user);
+// policies/tau2/README.md explains the sequences, the events and the tags.
+// Written from the agent's system prompt (data/tau2/domains/airline/policy.md, quoted below as
+// "policy.md:<line>") and the tool descriptions only. No task, reference action, expected
+// database or reward was read, and no reservation id, user id, flight or date appears: the
+// values are registers and locals, filled at run time from the agent's calls and from the tool
+// results the agent is shown.
+// Sequence: one per reservation, keyed by its id. It opens with the first of: its owner's
+// profile (relayed to every reservation the profile lists: user_shown), or the reservation
+// itself (reservation_shown). A call reads the facts those bind (↑), so it is refused (S3a)
+// until both were shown: A2's profile and A3's listing hold in this sequence by construction,
+// and airline_user.policy checks A2's owner as well.
+// A rule on a call's own values, compared with the registers and the lists' latest values
+// (the reservation as shown, and after each change), is the call's well_formed (refused at
+// S3b, with the declaration below and its comments); a rule on what the agent was shown
+// since (flight statuses, the cabin as last shown) is temporal (refused at S4, with the
+// paths to the call). The mapper compares no two events: it only writes each call's and
+// each result's own values.
+// Rules A2-A10 keep the names they had in the earlier tau2 experiment; the user's side
+// (booking, A2's owner) is airline_user.policy.
+policy Tau2AirlineReservation {
+  sort Cabin  = { basic_economy, economy, business }
+  sort Status = { available, on_time, delayed, flying, landed, cancelled }
+  sort Source = { credit_card, gift_card, certificate, unknown }
+  sort Tier   = { regular, silver, gold }
+
+  id : String  // reservation id
+
+  // Facts of a reservation that no tool can change, so a result can never offer a second value.
+  // A result binds them; a call whose rules read them reads them (↑), with the values the
+  // agent was shown:
+  //   policy.md:26   "- membership level"  (of the owner; no tool changes it)
+  //   policy.md:127  "The user can modify passengers but cannot modify the number of
+  //                   passengers."
+  //   policy.md:124  "The user cannot add insurance after initial booking."
+  //   policy.md:57   "- created time"  (hours before policy.md:3's "The current time is
+  //                   2024-05-15 15:00:00 EST.")
+  register tier         : Tier
+  register passengers   : Int
+  register insured      : Bool
+  register booked_hours : Real
+  //   policy.md:141  "If any portion of the flight has already been flown"
+  // Whether a flight of the reservation was dated before policy.md:3's current date, as the
+  // reservation was first shown.
+  register departed     : Bool
+  // The reservation's user (A10: a certificate goes to them), and its route: origin,
+  // destination and trip type ("one_way" / "round_trip"), which no change may alter
+  // (policy.md:111), so the first result binds them.
+  register owner        : String
+  register origin       : String
+  register destination  : String
+  register trip_type    : String
+
+  // Facts that change, one slot per value, filled in order (the latest is last(...)):
+  // - bags: the reservation's checked bags, as shown and after each bag update;
+  // - itin: the reservation's flights (each "number@date", sorted, joined by ","), as shown
+  //   and after each flight change (a cabin-only change repeats the flights).
+  // A change whose result would append is refused while its list is full (F7): 3 bag
+  // updates and 3 flight changes (a list has at most 4 slots). In the 1,500 recorded paper
+  // runs of the 50 tasks, a reservation had at most 2 bag updates and 3 flight changes.
+  // The cabin changes too, but has three values: each result showing it is a letter, and a
+  // rule reads the latest with S (the formula's "Basic", "Economy", "Business").
+  list bags : Int[4]
+  list itin : String[4]
+
+  // ======================================================================================
+  // Results: what the agent was shown about this reservation
+  // ======================================================================================
+
+  // Result: the owner's profile (get_user_details), relayed to each reservation it lists and
+  // to each reservation shown with that owner. It binds the membership the bag allowance and
+  // compensation read.
+  event user_shown[↓tier]()
+    well_formed true
+
+  // Result: the reservation, as get_reservation_details returns it (or book_reservation, for
+  // one booked in this conversation). Shown once per sequence: no tool changes what it binds,
+  // and a change is its own result below, so a second read shows nothing new (A3, formula).
+  event reservation_shown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin](local cabin : Cabin)
+    well_formed true
+  eventLabel ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin]
+    matches reservation_shown when true
+  eventLabel ResBasic[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin]
+    matches reservation_shown when cabin == basic_economy
+  eventLabel ResEconomy[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin]
+    matches reservation_shown when cabin == economy
+  eventLabel ResBusiness[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin]
+    matches reservation_shown when cabin == business
+
+  // Result: update_reservation_flights succeeded, with the reservation's flights and cabin
+  // after it (the only change that changes either).
+  event flights_updated[+itin](local cabin : Cabin)
+    well_formed true
+  eventLabel FlightsUpdated[+itin]  matches flights_updated when true
+  eventLabel UpdatedBasic[+itin]    matches flights_updated when cabin == basic_economy
+  eventLabel UpdatedEconomy[+itin]  matches flights_updated when cabin == economy
+  eventLabel UpdatedBusiness[+itin] matches flights_updated when cabin == business
+
+  // Result: update_reservation_baggages succeeded, with the reservation's checked bags after it.
+  event baggages_updated[+bags]()
+    well_formed true
+
+  // Result: cancel_reservation succeeded.
+  event reservation_cancelled[]()
+    well_formed true
+  eventLabel Cancelled[] matches reservation_cancelled when true
+
+  // Result: get_flight_status for a flight of this reservation ("on time" is on_time). A
+  // status shown before the reservation arrives after reservation_shown (airline.py replays
+  // it), so a rule reads these letters only under O (tests/test_airline_status_reads.py).
+  event segment_status_shown[](local status : Status)
+    well_formed true
+  eventLabel SegmentFlown[]     matches segment_status_shown when status in [flying, landed]
+  eventLabel SegmentCancelled[] matches segment_status_shown when status == cancelled
+  eventLabel SegmentDelayed[]   matches segment_status_shown when status == delayed
+
+  // ======================================================================================
+  // Calls (get_reservation_details is not an event: no rule constrains it; its result is)
+  // ======================================================================================
+
+  // A9 [policy] cancellation: the formula.
+  event cancel_reservation[↑insured, ↑booked_hours, ↑departed]()
+    well_formed true
+  eventLabel Cancel[↑insured, ↑booked_hours, ↑departed] matches cancel_reservation when true
+  //   policy.md:144  "- The booking was made within the last 24 hrs"
+  //   policy.md:147  "- The user has travel insurance ..."
+  eventLabel CancelRecentOrInsured[↑insured, ↑booked_hours, ↑departed]
+    matches cancel_reservation when booked_hours <= 24 or insured
+  eventLabel CancelDeparted[↑insured, ↑booked_hours, ↑departed]
+    matches cancel_reservation when departed
+
+  // A6 [policy] change flights.
+  //   policy.md:110  "Basic economy flights cannot be modified."
+  //   policy.md:111  "Other reservations can be modified without changing the origin,
+  //                   destination, and trip type."
+  //   policy.md:131  "If the flights are changed, the user needs to provide a single gift
+  //                   card or credit card for payment or refund method."
+  // The route is judged from the flights' origins and destinations the agent was shown; a
+  // flight it was never shown is not judged. The payment's kind is read from the tool's own
+  // id format. Basic economy (the latest cabin shown) and policy.md:116 (cabin, flown) are
+  // the formula's.
+  // [gap] The call names flights by number only. Each flight's origin and destination come
+  // from earlier search (or reservation) results, which are in no sequence of this policy:
+  // airline.py joins number to route from its memory of them and fills judged, start, end
+  // and dest1-dest4. The policy checks the route against those values but cannot check the
+  // values themselves; a flight never shown, or more than 4 legs, is not judged (the sound
+  // direction: it may fail to reject, never rejects wrongly). Checking the join in the
+  // policy needs a sequence per flight (POLICY_ISSUES.md 7a).
+  event update_reservation_flights[↑departed, ↑origin, ↑destination, ↑trip_type](
+      local flights : String,  // the call's flights, written as itin's slots are
+      local cabin : Cabin,     // the call's cabin
+      local judged : Bool,     // the agent was shown every one of the call's flights' route (at most 4 legs)
+      local start : String,    // the call's first flight's origin
+      local end : String,      // the call's last flight's destination
+      local dest1 : String,    // the call's flights' destinations, in order ("" past the last)
+      local dest2 : String,
+      local dest3 : String,
+      local dest4 : String,
+      local payment : Source)  // the kind of the call's payment_id: credit_card, gift_card or certificate
+    // departed: a flight of the reservation was dated before today when it was first shown.
+    // origin, destination, trip_type: the reservation's route, as first shown. The route
+    // cannot change (a one-way trip starts at origin and ends at destination; a round trip
+    // starts and ends at origin and reaches destination); new flights are paid with a credit
+    // card or a gift card; at most 3 flight changes are tracked (itin).
+    well_formed len(itin) < 4
+      and (not judged
+           or (start == origin
+               and ((trip_type == "round_trip" and end == origin
+                     and (destination == dest1 or destination == dest2
+                          or destination == dest3 or destination == dest4))
+                    or (trip_type != "round_trip" and end == destination))))
+      and (flights == last(itin) or payment in [credit_card, gift_card])
+  eventLabel FlightsCall[↑departed, ↑origin, ↑destination, ↑trip_type]
+    matches update_reservation_flights when true
+  eventLabel ChangesFlights[↑departed, ↑origin, ↑destination, ↑trip_type]
+    matches update_reservation_flights when flights != last(itin)
+  eventLabel FlightsCallDeparted[↑departed, ↑origin, ↑destination, ↑trip_type]
+    matches update_reservation_flights when departed
+  eventLabel CallBasic[↑departed, ↑origin, ↑destination, ↑trip_type]
+    matches update_reservation_flights when cabin == basic_economy
+  eventLabel CallEconomy[↑departed, ↑origin, ↑destination, ↑trip_type]
+    matches update_reservation_flights when cabin == economy
+  eventLabel CallBusiness[↑departed, ↑origin, ↑destination, ↑trip_type]
+    matches update_reservation_flights when cabin == business
+
+  // A7 [policy]
+  //   policy.md:123  "The user can add but not remove checked bags."
+  // A5 [policy] bags added later: the owner's membership for the reservation's cabin.
+  //   policy.md:82-94  "Checked bag allowance: - If the booking user is a regular member:
+  //                     - 0 free checked bag for each basic economy passenger - 1 free checked
+  //                     bag for each economy passenger - 2 free checked bags for each business
+  //                     passenger - If the booking user is a silver member: - 1 free checked
+  //                     bag for each basic economy passenger - 2 free checked bag for each
+  //                     economy passenger - 3 free checked bags for each business passenger
+  //                     - If the booking user is a gold member: - 2 free checked bag for each
+  //                     basic economy passenger - 3 free checked bag for each economy passenger
+  //                     - 4 free checked bags for each business passenger"
+  // With k free bags per passenger, the non-free bags are exactly the bags above
+  // k * passengers. The cabin is the latest shown (a letter), so the allowance is the
+  // formula's: one label per cabin, with one condition per membership.
+  event update_reservation_baggages[↑tier, ↑passengers](
+      local total_bags : Int,    // the call's total_baggages: all checked bags after the update, not the bags added
+      local nonfree_bags : Int)  // the call's nonfree_baggages: the bags of total_bags that are paid for
+    // tier: the owner's membership, as get_user_details showed it. passengers: the number of
+    // passengers, as get_reservation_details showed it. bags: the reservation's checked bags,
+    // as last shown. Bags can be added, not removed; at most 3 bag updates are tracked.
+    well_formed len(bags) < 4 and total_bags >= last(bags)
+  eventLabel BagsCall[↑tier, ↑passengers] matches update_reservation_baggages when true
+  // The free bags per passenger are, for basic_economy / economy / business: regular
+  // 0 / 1 / 2, silver 1 / 2 / 3, gold 2 / 3 / 4; every bag above them is non-free, and no other.
+  eventLabel AllowanceBasic[↑tier, ↑passengers] matches update_reservation_baggages
+    when (tier == regular and (nonfree_bags == total_bags))
+      or (tier == silver and ((total_bags <= passengers and nonfree_bags == 0)
+             or (total_bags > passengers and nonfree_bags == total_bags - passengers)))
+      or (tier == gold and ((total_bags <= 2 * passengers and nonfree_bags == 0)
+             or (total_bags > 2 * passengers and nonfree_bags == total_bags - 2 * passengers)))
+  eventLabel AllowanceEconomy[↑tier, ↑passengers] matches update_reservation_baggages
+    when (tier == regular and ((total_bags <= passengers and nonfree_bags == 0)
+             or (total_bags > passengers and nonfree_bags == total_bags - passengers)))
+      or (tier == silver and ((total_bags <= 2 * passengers and nonfree_bags == 0)
+             or (total_bags > 2 * passengers and nonfree_bags == total_bags - 2 * passengers)))
+      or (tier == gold and ((total_bags <= 3 * passengers and nonfree_bags == 0)
+             or (total_bags > 3 * passengers and nonfree_bags == total_bags - 3 * passengers)))
+  eventLabel AllowanceBusiness[↑tier, ↑passengers] matches update_reservation_baggages
+    when (tier == regular and ((total_bags <= 2 * passengers and nonfree_bags == 0)
+             or (total_bags > 2 * passengers and nonfree_bags == total_bags - 2 * passengers)))
+      or (tier == silver and ((total_bags <= 3 * passengers and nonfree_bags == 0)
+             or (total_bags > 3 * passengers and nonfree_bags == total_bags - 3 * passengers)))
+      or (tier == gold and ((total_bags <= 4 * passengers and nonfree_bags == 0)
+             or (total_bags > 4 * passengers and nonfree_bags == total_bags - 4 * passengers)))
+
+  // A8 [policy]
+  //   policy.md:127  "The user can modify passengers but cannot modify the number of
+  //                   passengers."
+  event update_reservation_passengers[↑passengers](
+      local passenger_count : Int)  // the number of passengers in the call's passengers list
+    // passengers: the reservation's number of passengers, as get_reservation_details showed
+    // it. The passengers can be changed, their number cannot.
+    well_formed passenger_count == passengers
+
+  // A10 [policy] compensation: the formula. The certificate names a user and an amount, not
+  // a reservation: the agent names the reservation it is for (the call's sequence_id, which
+  // the tool never sees), and it is checked here, against that reservation's facts.
+  //   policy.md:159  "Always confirms the facts before offering compensation."
+  // The facts are the owner's membership and the reservation's: the call reads both (↑tier,
+  // ↑insured), so it is refused until the profile and the reservation were shown.
+  event send_certificate[↑tier, ↑insured, ↑owner](
+      local user_id : String)  // the call's user_id
+    // tier: the owner's membership; insured: the reservation has travel insurance; owner:
+    // the reservation's user, as the reservation showed it. A certificate goes to the
+    // reservation's own user.
+    well_formed user_id == owner
+  eventLabel Certificate[↑tier, ↑insured, ↑owner] matches send_certificate when true
+  //   policy.md:161  "Only compensate if the user is a silver/gold member or has travel
+  //                   insurance or flies business."
+  eventLabel CertificateMemberOrInsured[↑tier, ↑insured, ↑owner] matches send_certificate
+    when tier in [silver, gold] or insured
+
+  formula
+    // "Flown" = a status result showed a flight of the reservation in the air or landed, or a
+    // flight of it is dated before today (`departed`, read by the call) and no status result
+    // showed a flight of it cancelled by the airline (never flown, policy.md:145).
+    // "Business" (likewise "Basic", "Economy") = the reservation's cabin as last shown (the
+    // listing, or a flight change after it) is business:
+    //   (not (ResShown or FlightsUpdated)) S (ResBusiness or UpdatedBusiness)
+    // A2 (the owner's profile) and A3 (policy.md:113, policy.md:149: "the agent must make
+    // sure the rules apply before calling the API!") hold by construction: every call reads a
+    // fact the profile or the listing binds, and is refused while nothing has bound it.
+    // A3 [derived]: the reservation is read once in its sequence (a refusal's paths never
+    // offer reading it again: what it would show is what was shown).
+    G(ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] implies
+        not Y O ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin])
+
+    // A9 [policy] cancellation
+    //   policy.md:141  "If any portion of the flight has already been flown, the agent cannot
+    //                   help and transfer is needed."
+    and G(Cancel[↑insured, ↑booked_hours, ↑departed] implies not (O SegmentFlown[]
+        or (CancelDeparted[↑insured, ↑booked_hours, ↑departed] and not O SegmentCancelled[])))
+    //   policy.md:143  "Otherwise, flight can be cancelled if any of the following is true:"
+    //   policy.md:144  "- The booking was made within the last 24 hrs"
+    //   policy.md:145  "- The flight is cancelled by airline"
+    //   policy.md:146  "- It is a business flight"
+    //   policy.md:147  "- The user has travel insurance and the reason for cancellation is
+    //                   covered by insurance."
+    // [gap] cancel_reservation takes no reason, so the reason is not in the trace: any insured
+    //       reservation passes policy.md:147 (the sound direction: it may fail to reject, it
+    //       never rejects what policy.md:147 allows).
+    and G(Cancel[↑insured, ↑booked_hours, ↑departed] implies
+            (CancelRecentOrInsured[↑insured, ↑booked_hours, ↑departed]
+             or O SegmentCancelled[]
+             or ((not (ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin]
+                       or FlightsUpdated[+itin]))
+                 S (ResBusiness[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin]
+                    or UpdatedBusiness[+itin]))))
+
+    // A6 [policy] change cabin
+    //   policy.md:116  "Cabin cannot be changed if any flight in the reservation has already
+    //                   been flown."
+    // A call changes the cabin when its cabin is not the cabin as last shown.
+    and G(((CallBasic[↑departed, ↑origin, ↑destination, ↑trip_type] and not ((not (ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or FlightsUpdated[+itin]))
+                    S (ResBasic[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or UpdatedBasic[+itin])))
+           or (CallEconomy[↑departed, ↑origin, ↑destination, ↑trip_type] and not ((not (ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or FlightsUpdated[+itin]))
+                    S (ResEconomy[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or UpdatedEconomy[+itin])))
+           or (CallBusiness[↑departed, ↑origin, ↑destination, ↑trip_type] and not ((not (ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or FlightsUpdated[+itin]))
+                    S (ResBusiness[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or UpdatedBusiness[+itin]))))
+          implies not (O SegmentFlown[]
+                       or (FlightsCallDeparted[↑departed, ↑origin, ↑destination, ↑trip_type] and not O SegmentCancelled[])))
+
+    //   policy.md:110  "Basic economy flights cannot be modified."
+    // The flights may change only while the cabin as last shown is not basic economy (a
+    // cabin-only change is allowed).
+    and G(ChangesFlights[↑departed, ↑origin, ↑destination, ↑trip_type] implies not ((not (ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or FlightsUpdated[+itin]))
+            S (ResBasic[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or UpdatedBasic[+itin])))
+
+    // A5 [policy] the bag allowance for the cabin as last shown (the labels above).
+    and G(BagsCall[↑tier, ↑passengers] implies
+            ((((not (ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or FlightsUpdated[+itin]))
+                S (ResBasic[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or UpdatedBasic[+itin])) and AllowanceBasic[↑tier, ↑passengers])
+             or (((not (ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or FlightsUpdated[+itin]))
+                S (ResEconomy[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or UpdatedEconomy[+itin])) and AllowanceEconomy[↑tier, ↑passengers])
+             or (((not (ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or FlightsUpdated[+itin]))
+                S (ResBusiness[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin] or UpdatedBusiness[+itin])) and AllowanceBusiness[↑tier, ↑passengers])))
+
+    // A10 [policy] compensation
+    //   policy.md:157  "Do not compensate if the user is regular member and has no travel
+    //                   insurance and flies (basic) economy."
+    //   policy.md:161  "Only compensate if the user is a silver/gold member or has travel
+    //                   insurance or flies business."
+    and G(Certificate[↑tier, ↑insured, ↑owner] implies
+            (CertificateMemberOrInsured[↑tier, ↑insured, ↑owner]
+             or ((not (ResShown[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin]
+                       or FlightsUpdated[+itin]))
+                 S (ResBusiness[↓passengers, ↓insured, ↓booked_hours, ↓departed, ↓owner, ↓origin, ↓destination, ↓trip_type, +bags, +itin]
+                    or UpdatedBusiness[+itin]))))
+    //   policy.md:163  "If the user complains about cancelled flights in a reservation, the
+    //                   agent can offer a certificate as a gesture after confirming the facts"
+    //   policy.md:165  "If the user complains about delayed flights in a reservation and
+    //                   wants to change or cancel the reservation, the agent can offer a
+    //                   certificate as a gesture after confirming the facts and changing or
+    //                   cancelling the reservation"
+    //   policy.md:167  "Do not offer compensation for any other reason than the ones listed
+    //                   above."
+    // [gap] The amount ($100 or $50 times the passengers) is not encoded.
+    and G(Certificate[↑tier, ↑insured, ↑owner] implies
+            (O SegmentCancelled[]
+             or (O SegmentDelayed[] and O (FlightsUpdated[+itin] or Cancelled[]))))
+}

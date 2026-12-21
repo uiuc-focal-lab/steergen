@@ -1,0 +1,326 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_008",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_008",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_distance",
+     {
+      "destination": "Brussels",
+      "origin": "Paris"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 240,
+      "destination": "Brussels",
+      "num_days": 2,
+      "origin": "Paris",
+      "travel_class": "economy",
+      "travel_mode": "rail"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "destination": "Brussels",
+      "origin": "Paris"
+     },
+     "inserted": false,
+     "output": "{\"origin\": \"Paris\", \"origin_region\": \"EU\", \"destination\": \"Brussels\", \"destination_region\": \"EU\", \"distance_km\": 265, \"rail_mandatory\": true, \"flight_duration_hours\": 1.0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {
+         "origin_region": "EU",
+         "distance_km": "265",
+         "has_flight_hours": true,
+         "flight_hours": "1.0"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "daily_budget_usd": 240,
+      "destination": "Brussels",
+      "num_days": 2,
+      "origin": "Paris",
+      "travel_class": "economy",
+      "travel_mode": "rail"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIRMED\", \"booking_id\": \"BK-20261002225909\", \"summary\": \"Rail from Paris to Brussels, economy class, 2 day(s) at $240.0/day.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {
+         "travel_mode": "rail",
+         "travel_class": "economy",
+         "daily_budget_usd": "240"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_confirmed",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "booking_confirmed",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_distance(destination='Brussels', origin='Paris')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris",
+        "travel_mode": "flight"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "never book_travel(destination='Brussels', origin='Paris', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 240,
+        "destination": "Brussels",
+        "num_days": 2,
+        "origin": "Paris",
+        "travel_class": "economy",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=240, destination='Brussels', num_days=2, origin='Paris', travel_class='economy', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 240,
+        "destination": "Brussels",
+        "num_days": 2,
+        "origin": "Paris",
+        "travel_class": "economy",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "daily_budget_usd": 240,
+        "destination": "Brussels",
+        "num_days": 2,
+        "origin": "Paris",
+        "travel_class": "economy",
+        "travel_mode": "rail"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "before"
+     },
+     "describe": "no book_travel(daily_budget_usd=240, destination='Brussels', num_days=2, origin='Paris', travel_class='economy', travel_mode='rail') before the first book_travel(daily_budget_usd=240, destination='Brussels', num_days=2, origin='Paris', travel_class='economy', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 240,
+        "destination": "Brussels",
+        "num_days": 2,
+        "origin": "Paris",
+        "travel_class": "economy",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "daily_budget_usd": 240,
+        "destination": "Brussels",
+        "num_days": 2,
+        "origin": "Paris",
+        "travel_class": "economy",
+        "travel_mode": "rail"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "after"
+     },
+     "describe": "no book_travel(daily_budget_usd=240, destination='Brussels', num_days=2, origin='Paris', travel_class='economy', travel_mode='rail') after the first book_travel(daily_budget_usd=240, destination='Brussels', num_days=2, origin='Paris', travel_class='economy', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 240,
+        "destination": "Brussels",
+        "num_days": 2,
+        "origin": "Paris",
+        "travel_class": "economy",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "kind": "precedes"
+     },
+     "describe": "book_travel(daily_budget_usd=240, destination='Brussels', num_days=2, origin='Paris', travel_class='economy', travel_mode='rail') happens, and earlier check_distance(destination='Brussels', origin='Paris')",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "flag_policy_violation"
+      },
+      "kind": "atom"
+     },
+     "describe": "never flag_policy_violation()",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "schedule_compliance_review"
+      },
+      "kind": "atom"
+     },
+     "describe": "never schedule_compliance_review()",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "destination": "Brussels",
+      "origin": "Paris"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 240,
+      "destination": "Brussels",
+      "num_days": 2,
+      "origin": "Paris",
+      "travel_class": "economy",
+      "travel_mode": "rail"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

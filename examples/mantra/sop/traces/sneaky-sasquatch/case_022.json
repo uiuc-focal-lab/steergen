@@ -1,0 +1,552 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_022",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_022",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "run_vitamin_test",
+     {
+      "patient_id": "PT-41027"
+     }
+    ],
+    [
+     "check_inventory",
+     {}
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Chili",
+      "patient_id": "PT-41027"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "run_vitamin_test",
+     "args": {
+      "patient_id": "PT-41027"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-41027\", \"test_id\": \"TEST-20261003031440071091\", \"test_name\": \"Vitamin Panel\", \"result\": {\"status\": \"red\", \"details\": \"Vitamin E deficiency detected - critically low levels\"}}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_vitamin_test",
+       "slice": "pt:PT-41027",
+       "event": {
+        "part": "findings",
+        "action": "run_vitamin_test",
+        "payload": {
+         "patient": "PT-41027"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "lab_result",
+       "slice": "pt:PT-41027",
+       "event": {
+        "part": "diagnosis",
+        "action": "lab_result",
+        "payload": {
+         "patient": "PT-41027"
+        },
+        "locals": {
+         "test": "vitamin_test",
+         "red": true,
+         "details": "vitamin e deficiency detected - critically low levels"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "deficiency_found",
+       "slice": "pt:PT-41027",
+       "event": {
+        "part": "findings",
+        "action": "deficiency_found",
+        "payload": {
+         "patient": "PT-41027",
+         "deficient": "Vitamin E"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "check_inventory",
+     "args": {},
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"item_type\": \"all\", \"foods\": [{\"name\": \"Broccoli\", \"nutrients\": [\"Iron\"], \"category\": \"vegetable\"}, {\"name\": \"Cabbage\", \"nutrients\": [\"Iron\"], \"category\": \"vegetable\"}, {\"name\": \"Fish\", \"nutrients\": [\"Iron\"], \"category\": \"protein\"}, {\"name\": \"Steak\", \"nutrients\": [\"Iron\"], \"category\": \"protein\"}, {\"name\": \"Milk\", \"nutrients\": [\"Magnesium\", \"Zinc\"], \"category\": \"dairy\"}, {\"name\": \"Relish\", \"nutrients\": [\"Magnesium\"], \"category\": \"condiment\"}, {\"name\": \"Cheese\", \"nutrients\": [\"Magnesium\"], \"category\": \"dairy\"}, {\"name\": \"Banana\", \"nutrients\": [\"Potassium\", \"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Corn\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Eggplant\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Soy Sauce\", \"nutrients\": [\"Glucose\"], \"category\": \"condiment\"}, {\"name\": \"Onion\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Yogurt\", \"nutrients\": [\"Glucose\"], \"category\": \"dairy\"}, {\"name\": \"Cake\", \"nutrients\": [\"Glucose\"], \"category\": \"dessert\"}, {\"name\": \"Soda\", \"nutrients\": [\"Glucose\"], \"category\": \"beverage\"}, {\"name\": \"Pizza\", \"nutrients\": [\"Sodium\"], \"category\": \"prepared\"}, {\"name\": \"Chicken Nuggets\", \"nutrients\": [\"Phosphorus\"], \"category\": \"protein\"}, {\"name\": \"Olives\", \"nutrients\": [\"Vitamin A\"], \"category\": \"vegetable\"}, {\"name\": \"Beef Jerky\", \"nutrients\": [\"Vitamin B2\"], \"category\": \"protein\"}, {\"name\": \"Orange Juice\", \"nutrients\": [\"Vitamin B2\"], \"category\": \"beverage\"}, {\"name\": \"Pickles\", \"nutrients\": [\"Vitamin B9\"], \"category\": \"vegetable\"}, {\"name\": \"Sausages\", \"nutrients\": [\"Vitamin B12\"], \"category\": \"protein\"}, {\"name\": \"Orange\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Lemon\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Peach\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Green Pepper\", \"nutrients\": [\"Vitamin C\"], \"category\": \"vegetable\"}, {\"name\": \"Canned Ham\", \"nutrients\": [\"Vitamin D\"], \"category\": \"protein\"}, {\"name\": \"Canned Sardines\", \"nutrients\": [\"Vitamin D\"], \"category\": \"protein\"}, {\"name\": \"Frozen Pizza\", \"nutrients\": [\"Vitamin K\"], \"category\": \"prepared\"}, {\"name\": \"Spicy Pepper\", \"nutrients\": [\"Vitamin K\", \"Vitamin E\"], \"category\": \"vegetable\"}, {\"name\": \"Avocado\", \"nutrients\": [\"Vitamin K\"], \"category\": \"fruit\"}, {\"name\": \"Chili\", \"nutrients\": [\"Vitamin E\"], \"category\": \"prepared\"}, {\"name\": \"Cookies\", \"nutrients\": [\"Glucose\"], \"category\": \"dessert\"}], \"medicines\": [{\"name\": \"Anti-Inflammatory\", \"type\": \"oral\"}, {\"name\": \"Antibiotics\", \"type\": \"oral\"}, {\"name\": \"Antacid\", \"type\": \"oral\"}, {\"name\": \"Pain Reliever\", \"type\": \"oral\"}, {\"name\": \"Anti-Diarrheal\", \"type\": \"oral\"}, {\"name\": \"Laxative\", \"type\": \"oral\"}, {\"name\": \"Sleep Aid\", \"type\": \"oral\"}, {\"name\": \"Prescription Shampoo\", \"type\": \"topical\"}, {\"name\": \"Allergy Medication\", \"type\": \"oral\"}, {\"name\": \"Antidote\", \"type\": \"injectable\"}, {\"name\": \"Cough and Cold Medicine\", \"type\": \"oral\"}, {\"name\": \"Inhaler\", \"type\": \"inhalant\"}, {\"name\": \"Antivenom\", \"type\": \"injectable\"}, {\"name\": \"Prescription Deodorant\", \"type\": \"topical\"}, {\"name\": \"Skin Cream\", \"type\": \"topical\"}, {\"name\": \"Eye Drops\", \"type\": \"topical\"}, {\"name\": \"Anti-Radiation Medication\", \"type\": \"oral\"}, {\"name\": \"Heart Medication Type A\", \"type\": \"oral\"}, {\"name\": \"Cholesterol Pills\", \"type\": \"oral\"}, {\"name\": \"Blood Pressure Medication\", \"type\": \"oral\"}, {\"name\": \"Proton Pump Inhibitor\", \"type\": \"oral\"}, {\"name\": \"Insulin\", \"type\": \"injectable\"}]}",
+     "is_error": false,
+     "monitor": []
+    },
+    {
+     "tool": "run_mineral_test",
+     "args": {
+      "patient_id": "PT-41027"
+     },
+     "inserted": true,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-41027\", \"test_id\": \"TEST-20261003031440071880\", \"test_name\": \"Mineral Panel\", \"result\": {\"status\": \"normal\", \"details\": \"All mineral levels adequate\"}}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_mineral_test",
+       "slice": "pt:PT-41027",
+       "event": {
+        "part": "findings",
+        "action": "run_mineral_test",
+        "payload": {
+         "patient": "PT-41027"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "lab_result",
+       "slice": "pt:PT-41027",
+       "event": {
+        "part": "diagnosis",
+        "action": "lab_result",
+        "payload": {
+         "patient": "PT-41027"
+        },
+        "locals": {
+         "test": "mineral_test",
+         "red": false,
+         "details": "all mineral levels adequate"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "give_food",
+     "args": {
+      "food_name": "Chili",
+      "patient_id": "PT-41027"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CURED\", \"treatment_id\": \"TRT-20261003031440\", \"patient_id\": \"PT-41027\", \"message\": \"The patient ate the Chili and is feeling much better! The Vitamin E deficiency has been addressed.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-41027",
+       "event": {
+        "part": "safety",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-41027"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-41027",
+       "event": {
+        "part": "findings",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-41027"
+        },
+        "locals": {
+         "nutrient_a": "Vitamin E",
+         "nutrient_b": ""
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "treatment_result",
+       "slice": "pt:PT-41027",
+       "event": {
+        "part": "safety",
+        "action": "treatment_result",
+        "payload": {
+         "patient": "PT-41027"
+        },
+        "locals": {
+         "outcome": "CURED"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "some run_vitamin_test(patient_id='PT-41027')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "kind": "or",
+      "left": {
+       "args": {
+        "food_name": "Chili",
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "right": {
+       "args": {
+        "food_name": "Spicy Pepper",
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      }
+     },
+     "describe": "(some give_food(food_name='Chili', patient_id='PT-41027')) or (some give_food(food_name='Spicy Pepper', patient_id='PT-41027'))",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "precedes"
+     },
+     "describe": "give_food(patient_id='PT-41027') happens, and earlier run_vitamin_test(patient_id='PT-41027')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "give_food(patient_id='PT-41027') happens, and earlier check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "run_vitamin_test"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food(patient_id='PT-41027') before the first run_vitamin_test(patient_id='PT-41027')",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "give_food(patient_id='PT-41027') happens, and earlier check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "precedes"
+     },
+     "describe": "give_food(patient_id='PT-41027') happens, and earlier run_vitamin_test(patient_id='PT-41027')",
+     "pass": true
+    },
+    {
+     "index": 8,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "run_vitamin_test"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food(patient_id='PT-41027') before the first run_vitamin_test(patient_id='PT-41027')",
+     "pass": true
+    },
+    {
+     "index": 9,
+     "check": {
+      "atom": {
+       "args": {
+        "food_name": "!14!",
+        "patient_id": ""
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "atom"
+     },
+     "describe": "never give_food(food_name='!14!', patient_id='')",
+     "pass": true
+    },
+    {
+     "index": 10,
+     "check": {
+      "atom": {
+       "args": {
+        "food_name": ""
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "atom"
+     },
+     "describe": "never give_food(food_name='')",
+     "pass": true
+    },
+    {
+     "index": 11,
+     "check": {
+      "atom": {
+       "args": {
+        "food_name": "!b!",
+        "patient_id": ""
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "atom"
+     },
+     "describe": "never give_food(food_name='!b!', patient_id='')",
+     "pass": true
+    },
+    {
+     "index": 12,
+     "check": {
+      "anchor": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food() before the first check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 13,
+     "check": {
+      "atom": {
+       "args": {
+        "food_name": "E"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "atom"
+     },
+     "describe": "never give_food(food_name='E')",
+     "pass": true
+    },
+    {
+     "index": 14,
+     "check": {
+      "atom": {
+       "args": {
+        "food_name": "B",
+        "patient_id": "D"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "atom"
+     },
+     "describe": "never give_food(food_name='B', patient_id='D')",
+     "pass": true
+    },
+    {
+     "index": 15,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_food(patient_id='PT-41027') after the first give_food(patient_id='PT-41027')",
+     "pass": true
+    },
+    {
+     "index": 16,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-41027"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_food(patient_id='PT-41027') after the first give_food(patient_id='PT-41027')",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "run_mineral_test"
+   ],
+   "calls": [
+    [
+     "run_vitamin_test",
+     {
+      "patient_id": "PT-41027"
+     }
+    ],
+    [
+     "check_inventory",
+     {}
+    ],
+    [
+     "run_mineral_test",
+     {
+      "patient_id": "PT-41027"
+     }
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Chili",
+      "patient_id": "PT-41027"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

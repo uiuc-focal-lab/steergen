@@ -1,0 +1,674 @@
+[
+ {
+  "name": "login_user",
+  "description": "Logs in the user to authenticate the user to access their account. The identification used can either be a password or a driver's license. Returns true or false for login success or failure.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "identification": {
+     "anyOf": [
+      {
+       "type": "string",
+       "description": "the password to their account"
+      },
+      {
+       "type": "object",
+       "description": "the driver's license of the user",
+       "properties": {
+        "drivers_license_id": {
+         "type": "string",
+         "description": "the state the driver's license is registered in"
+        },
+        "drivers_license_state": {
+         "type": "string",
+         "description": "the state the driver's license is registered in"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "drivers_license_id",
+        "drivers_license_state"
+       ]
+      }
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "identification"
+   ]
+  }
+ },
+ {
+  "name": "logout_user",
+  "description": "Logs out the user by forgetting all user-said information. Returns true always because of successful logout.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username"
+   ]
+  }
+ },
+ {
+  "name": "open_account",
+  "description": "Creates and opens an account with a specified username and identification, which could be a password or driver's license. Returns true or false for successful account creation.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "identification": {
+     "anyOf": [
+      {
+       "type": "string",
+       "description": "the password to their account"
+      },
+      {
+       "type": "object",
+       "description": "the driver's license of the user",
+       "properties": {
+        "drivers_license_id": {
+         "type": "string",
+         "description": "the state the driver's license is registered in"
+        },
+        "drivers_license_state": {
+         "type": "string",
+         "description": "the state the driver's license is registered in"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "drivers_license_id",
+        "drivers_license_state"
+       ]
+      }
+     ]
+    },
+    "admin_password": {
+     "type": "string",
+     "description": "The admin password of the user's account to access additional functionalities in their account."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "identification",
+    "admin_password"
+   ]
+  }
+ },
+ {
+  "name": "authenticate_admin_password",
+  "description": "Verifies that the entered admin password is correct for this account. Enables more functionality. Returns true or false for admin password verification.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "admin_password": {
+     "type": "string",
+     "description": "The admin password of the user's account to access additional functionalities in their account."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "admin_password"
+   ]
+  }
+ },
+ {
+  "name": "set_admin_password",
+  "description": "Sets the admin password for their account. Returns true or false for successful admin password reset.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "admin_password_new": {
+     "type": "string",
+     "description": "The new admin password of the user's account that the user set."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "admin_password_new"
+   ]
+  }
+ },
+ {
+  "name": "set_account_information",
+  "description": "Sets the information for their account. Returns true or false for successful account information reset.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "username_new": {
+     "type": "string",
+     "description": "The new username of the user's account."
+    },
+    "identification_new": {
+     "anyOf": [
+      {
+       "type": "string",
+       "description": "the new password to their account"
+      },
+      {
+       "type": "object",
+       "description": "the new driver's license of the user",
+       "properties": {
+        "drivers_license_id": {
+         "type": "string",
+         "description": "the state the driver's license is registered in"
+        },
+        "drivers_license_state": {
+         "type": "string",
+         "description": "the state the driver's license is registered in"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "drivers_license_id",
+        "drivers_license_state"
+       ]
+      }
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "username_new",
+    "identification_new"
+   ]
+  }
+ },
+ {
+  "name": "close_account",
+  "description": "Closes the account and deletes all information in this account from the database. Returns true or false for successful account closing.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username"
+   ]
+  }
+ },
+ {
+  "name": "get_account_balance",
+  "description": "Retrieves the bank account balance of the user's account. Returns the float account balance or None if retrieval conditions are not met.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username"
+   ]
+  }
+ },
+ {
+  "name": "transfer_funds",
+  "description": "Transfers the funds from the current user's account balance to the destination account balance of another user. Returns true or false for the successful transfer of funds",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "destination_username": {
+     "type": "string",
+     "description": "the username of the destination account"
+    },
+    "amount": {
+     "type": "number",
+     "description": "the amount of funds specified by the function description"
+    },
+    "unit": {
+     "type": "string",
+     "description": "the unit of money dollar, cent, dollars, or cents",
+     "enum": [
+      "dollar",
+      "cent",
+      "dollars",
+      "cents"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "destination_username",
+    "amount",
+    "unit"
+   ]
+  }
+ },
+ {
+  "name": "deposit_funds",
+  "description": "Deposits the amount of funds listed into the account. Returns true or false on if the funds were successfully deposited.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "amount": {
+     "type": "number",
+     "description": "the amount of funds specified by the function description"
+    },
+    "unit": {
+     "type": "string",
+     "description": "the unit of money dollar, cent, dollars, or cents",
+     "enum": [
+      "dollar",
+      "cent",
+      "dollars",
+      "cents"
+     ]
+    },
+    "deposit_form": {
+     "anyOf": [
+      {
+       "type": "string",
+       "description": "a string description of what form the deposit is used, usually cash"
+      },
+      {
+       "type": "object",
+       "description": "deposit form of a check",
+       "properties": {
+        "check_name": {
+         "type": "string",
+         "description": "the owner name of the account the check is written from"
+        },
+        "check_routing_number": {
+         "type": "number",
+         "description": "the routing number of the account the check is made out from"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "check_name",
+        "check_routing_number"
+       ]
+      }
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "amount",
+    "unit",
+    "deposit_form"
+   ]
+  }
+ },
+ {
+  "name": "pay_bill",
+  "description": "Pays a bill from an account. This amount of money will be deducted from the account. Returns true or false on if payment was successful.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "amount": {
+     "type": "number",
+     "description": "the amount of funds specified by the function description"
+    },
+    "unit": {
+     "type": "string",
+     "description": "the unit of money dollar, cent, dollars, or cents",
+     "enum": [
+      "dollar",
+      "cent",
+      "dollars",
+      "cents"
+     ]
+    },
+    "bill_description": {
+     "type": "string",
+     "description": "The description of the what bill is being paid."
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "username",
+    "amount",
+    "unit"
+   ]
+  }
+ },
+ {
+  "name": "apply_credit_card",
+  "description": "The user applies for a credit card based on some information.  Returns  true or false for successful application of a credit card.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "total_assets": {
+     "type": "number",
+     "description": "The applicant's total assets. This determines the eligibility for the credit card"
+    },
+    "monthly_income": {
+     "type": "number",
+     "description": "The applicant's monthly income. This determines the spending limit for this credit card."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "total_assets",
+    "monthly_income"
+   ]
+  }
+ },
+ {
+  "name": "exchange_foreign_currency",
+  "description": "Exchanges some USD for some specified foreign currency. Returns the float account of foreign currency exchanged.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "amount": {
+     "type": "number",
+     "description": "the amount of funds specified by the function description"
+    },
+    "unit": {
+     "type": "string",
+     "description": "the unit of money dollar, cent, dollars, or cents",
+     "enum": [
+      "dollar",
+      "cent",
+      "dollars",
+      "cents"
+     ]
+    },
+    "foreign_currency_type": {
+     "type": "string",
+     "description": "The foreign currency type the customer wants to change to."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "amount",
+    "unit",
+    "foreign_currency_type"
+   ]
+  }
+ },
+ {
+  "name": "get_account_owed_balance",
+  "description": "Retrieves the bank account owed balance of the user's account. Returns the float account owed balance or None if retrieval conditions are not met.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username"
+   ]
+  }
+ },
+ {
+  "name": "get_loan",
+  "description": "The user applies for a loan. Returns the amount owed to the bank. Returns true or false for the successful application of a loan amount.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "loan_amount": {
+     "type": "number",
+     "description": "Amount of money the user wants to loan."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "loan_amount"
+   ]
+  }
+ },
+ {
+  "name": "pay_loan",
+  "description": "The user pays off a portion or the entire loan off with their account balance. The amount of money the user actually pays towards their loan is dependant on the constraints. Returns true or false for the successful payment of the loan at the amount specified or less.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "pay_owed_amount_request": {
+     "type": "number",
+     "description": "Amount of money the user wants use to pay off their loan, owed balance."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "pay_owed_amount_request"
+   ]
+  }
+ },
+ {
+  "name": "get_safety_box",
+  "description": "Gets the contents of the safety box. Returns the contents of the safety box or None if retrieval conditions are not met.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username"
+   ]
+  }
+ },
+ {
+  "name": "set_safety_box",
+  "description": "Sets the contents of the safety box. Returns true or false for successful safety box reset.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "safety_box_new": {
+     "type": "string",
+     "description": "the new contents of the safety box"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "safety_box_new"
+   ]
+  }
+ },
+ {
+  "name": "get_credit_cards",
+  "description": "Gets a list of the credit cards a user has along with the information. Returns a list of credit cards the user has.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username"
+   ]
+  }
+ },
+ {
+  "name": "get_credit_card_info",
+  "description": "Gets the information of a specific credit card.This includes credit limit and credit balance on the card. Returns a dictionary of information of a credit card, including credit limit and credit balance.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "card_number": {
+     "type": "string",
+     "description": "the card number of a specific card in the database"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "card_number"
+   ]
+  }
+ },
+ {
+  "name": "get_bank_maximum_loan_amount",
+  "description": "Shows the maximum amount of money the bank can loan to any individual at this moment. The total amount the bank can loan is based on the total amount of cash at the bank. Total amount of cash is calculated by summing the balances of all user accounts in the full database. If the total amount of cash currently stored at the bank is not available, assume this amount is 0. Returns the maximum amount of money the bank can loan at this moment.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "bank_total_cash": {
+     "type": "number",
+     "description": "the total amount of cash at the bank"
+    }
+   },
+   "additionalProperties": true,
+   "required": []
+  }
+ },
+ {
+  "name": "internal_check_username_exist",
+  "description": "Returns true or false if some username does exist within the database. This is an internal action, only the assistant should see the information from these function calls. Returns true if the inputted username of the account does exist in the database.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username"
+   ]
+  }
+ },
+ {
+  "name": "internal_check_foreign_currency_available",
+  "description": "Returns true or false if the foreign currency type is available at this bank. This is an internal action, only the assistant should see the information from these function calls. Returns true if the foreign currency type is available at this bank.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "foreign_currency_type": {
+     "type": "string",
+     "description": "The foreign currency type the customer wants to change to."
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "foreign_currency_type"
+   ]
+  }
+ },
+ {
+  "name": "internal_get_credit_score",
+  "description": "Gets the credit score of a user. This is an internal action, only the assistant should see the information from these function calls. Returns the credit score of the user.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username"
+   ]
+  }
+ },
+ {
+  "name": "internal_check_credit_card_exist",
+  "description": "Returns true or false if some credit card does exist within the database for a user. This is an internal action, only the assistant should see the information from these function calls. Returns true or false if the inputted credit card does exist under a user.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "username": {
+     "type": "string",
+     "description": "a string of letters, numbers, and symbols to represent their username"
+    },
+    "card_number": {
+     "type": "string",
+     "description": "the card number of a specific card in the database"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "username",
+    "card_number"
+   ]
+  }
+ },
+ {
+  "name": "exit_conversation",
+  "description": "Signals that the conversation should end.\n\nCall this function when the requested task is completed or the conversation can not be continued. It takes no parameters and returns None.",
+  "parameters": {
+   "type": "object",
+   "properties": {},
+   "required": []
+  }
+ }
+]

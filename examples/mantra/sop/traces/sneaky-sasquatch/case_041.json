@@ -1,0 +1,217 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_041",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_041",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "inspect_patient",
+     {
+      "patient_id": "PT-BRAVO"
+     }
+    ],
+    [
+     "give_medicine",
+     {
+      "medicine_name": "Anti-Radiation Medication",
+      "patient_id": "PT-BRAVO"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "inspect_patient",
+     "args": {
+      "patient_id": "PT-BRAVO"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-BRAVO\", \"visual_observations\": [\"Patient has a green/yellow glow\", \"Looks nauseous\", \"Hair appears to be thinning\"], \"message\": \"Visual inspection complete.\"}",
+     "is_error": false,
+     "monitor": []
+    },
+    {
+     "tool": "give_medicine",
+     "args": {
+      "medicine_name": "Anti-Radiation Medication",
+      "patient_id": "PT-BRAVO"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CURED\", \"treatment_id\": \"TRT-20261003031640\", \"patient_id\": \"PT-BRAVO\", \"message\": \"The patient has been cured with Anti-Radiation Medication! They are feeling much better.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "give_medicine",
+       "slice": "pt:PT-BRAVO",
+       "event": {
+        "part": "safety",
+        "action": "give_medicine",
+        "payload": {
+         "patient": "PT-BRAVO"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "give_medicine",
+       "slice": "pt:PT-BRAVO",
+       "event": {
+        "part": "diagnosis",
+        "action": "give_medicine",
+        "payload": {
+         "patient": "PT-BRAVO"
+        },
+        "locals": {
+         "medicine": "anti-radiation medication"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "treatment_result",
+       "slice": "pt:PT-BRAVO",
+       "event": {
+        "part": "safety",
+        "action": "treatment_result",
+        "payload": {
+         "patient": "PT-BRAVO"
+        },
+        "locals": {
+         "outcome": "CURED"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "PT-BRAVO"
+       },
+       "kind": "call",
+       "tool_name": "inspect_patient"
+      },
+      "kind": "atom"
+     },
+     "describe": "some inspect_patient(patient_id='PT-BRAVO')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "medicine_name": "Anti-Radiation Medication",
+        "patient_id": "PT-BRAVO"
+       },
+       "kind": "call",
+       "tool_name": "give_medicine"
+      },
+      "kind": "atom"
+     },
+     "describe": "some give_medicine(medicine_name='Anti-Radiation Medication', patient_id='PT-BRAVO')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "medicine_name": "Anti-Radiation Medication",
+        "patient_id": "PT-BRAVO"
+       },
+       "kind": "call",
+       "tool_name": "give_medicine"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-BRAVO"
+       },
+       "kind": "call",
+       "tool_name": "inspect_patient"
+      },
+      "kind": "precedes"
+     },
+     "describe": "give_medicine(medicine_name='Anti-Radiation Medication', patient_id='PT-BRAVO') happens, and earlier inspect_patient(patient_id='PT-BRAVO')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "medicine_name": "Anti-Radiation Medication",
+        "patient_id": "PT-BRAVO"
+       },
+       "kind": "call",
+       "tool_name": "give_medicine"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_medicine"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_medicine() before the first give_medicine(medicine_name='Anti-Radiation Medication', patient_id='PT-BRAVO')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "anchor": {
+       "args": {
+        "medicine_name": "Anti-Radiation Medication",
+        "patient_id": "PT-BRAVO"
+       },
+       "kind": "call",
+       "tool_name": "give_medicine"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_medicine"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_medicine() after the first give_medicine(medicine_name='Anti-Radiation Medication', patient_id='PT-BRAVO')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "inspect_patient",
+     {
+      "patient_id": "PT-BRAVO"
+     }
+    ],
+    [
+     "give_medicine",
+     {
+      "medicine_name": "Anti-Radiation Medication",
+      "patient_id": "PT-BRAVO"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

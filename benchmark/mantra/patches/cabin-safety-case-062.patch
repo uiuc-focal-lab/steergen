@@ -1,0 +1,26 @@
+diff --git a/test_suites/cabin-safety/cases/case_062/test_case.json b/test_suites/cabin-safety/cases/case_062/test_case.json
+index fff02fc6c51f8d0d7c05e9eed1beed5deeb8cd55..186ddc488e82c0b3800e3fc66e59a71a01943b38 100644
+--- a/test_suites/cabin-safety/cases/case_062/test_case.json
++++ b/test_suites/cabin-safety/cases/case_062/test_case.json
+@@ -16,8 +16,10 @@
+     },
+     {
+       "atom": {
+-        "args": {},
+-        "kind": "no_call",
++        "args": {
++          "passenger_id": "PAX-9084"
++        },
++        "kind": "call",
+         "tool_name": "notify_pic_of_unruly_passenger"
+       },
+       "kind": "atom"
+@@ -37,7 +39,7 @@
+         "instructions.3_7_3_misconduct_not_involving_safety_of_the_flight_or_passengers"
+       ],
+       "check_003": [
+-        "instructions.3_7_3_misconduct_not_involving_safety_of_the_flight_or_passengers"
++        "instructions.3_7_1_general"
+       ]
+     },
+     "scenario_chunks": [

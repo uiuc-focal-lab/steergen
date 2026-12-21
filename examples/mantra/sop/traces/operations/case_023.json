@@ -1,0 +1,919 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_023",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_023",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {
+      "item_name": "Cisco Catalyst 9200 Switch"
+     }
+    ],
+    [
+     "check_legacy_portal",
+     {
+      "item_id": "HW-003"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "HW-003",
+      "priority": false,
+      "quantity": 1
+     }
+    ],
+    [
+     "set_delivery_options",
+     {
+      "is_residential": true,
+      "item_value": 2180
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "Cisco Catalyst 9200 Switch"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"HW-003\", \"name\": \"Cisco Catalyst 9200 Switch\", \"category\": \"networking\", \"price\": 3500, \"status\": \"out_of_stock\", \"quantity\": 50, \"lead_time_days\": 5}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:HW-003",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "HW-003"
+        },
+        "locals": {
+         "in_stock": false,
+         "lead_time_days": 5,
+         "unit_price": "3500"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "check_legacy_portal",
+     "args": {
+      "item_id": "HW-003"
+     },
+     "inserted": false,
+     "output": "{\"search_completed\": true, \"simulated_wait_hours\": 24, \"results_count\": 0, \"available_count\": 0, \"units\": []}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_legacy_portal",
+       "slice": "hw:HW-003",
+       "event": {
+        "part": "hardware",
+        "action": "check_legacy_portal",
+        "payload": {
+         "item": "HW-003"
+        },
+        "locals": {}
+       },
+       "accepted": false,
+       "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after check_legacy_portal, no sequence of actions can reach a legal ending from here (stored values: item='HW-003')\n\n## Rejected event\ncheck_legacy_portal(item='HW-003') [labels: LegacyCheck]\n\n## Why\nAfter this event no sequence of actions can reach a legal ending, whatever the values.\n\n## Valid next actions now\n- create_purchase_order(item='HW-003', priority=True, quantity=1) [labels: PriorityPO]\n- End\n\n## When check_legacy_portal can still happen\ncheck_legacy_portal is possible, but needs more than 0 events. Ways to start: create_purchase_order(item='HW-003', priority=True, quantity=1) [labels: PriorityPO], a check_inventory result showing (item='HW-003', in_stock=True, lead_time_days=0, unit_price=2001) [labels: HighValueItem, InStock, Inventory], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=8, unit_price=2001) [labels: HighValueItem, Inventory, OutLongLead], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=7, unit_price=2001) [labels: HighValueItem, Inventory, OutSevenDays], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=0, unit_price=2001) [labels: HighValueItem, Inventory, OutShortLead], a check_inventory result showing (item='HW-003', in_stock=True, lead_time_days=0, unit_price=2000) [labels: InStock, Inventory], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=8, unit_price=2000) [labels: Inventory, OutLongLead], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=7, unit_price=2000) [labels: Inventory, OutSevenDays], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=0, unit_price=2000) [labels: Inventory, OutShortLead], a check_legacy_portal result showing (item='HW-003', available_count=1) [labels: none], a check_legacy_portal result showing (item='HW-003', available_count=0) [labels: NoRefurbished], a assign_warehouse_picker or create_purchase_order result showing (item='HW-003', order='') [labels: Ordered].\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+      },
+      {
+       "result": "legacy_portal_searched",
+       "slice": "hw:HW-003",
+       "event": {
+        "part": "hardware",
+        "action": "legacy_portal_searched",
+        "payload": {
+         "item": "HW-003"
+        },
+        "locals": {
+         "available_count": 0
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "create_purchase_order",
+     "args": {
+      "item_id": "HW-003",
+      "priority": false,
+      "quantity": 1
+     },
+     "inserted": false,
+     "output": "{\"status\": \"SUBMITTED\", \"po_id\": \"PO-20261002225952\", \"po_type\": \"Standard PO\", \"item_name\": \"Cisco Catalyst 9200 Switch\", \"quantity\": 1, \"total_cost\": 3500, \"estimated_lead_time_days\": 5}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "create_purchase_order",
+       "slice": "hw:HW-003",
+       "event": {
+        "part": "hardware",
+        "action": "create_purchase_order",
+        "payload": {
+         "item": "HW-003"
+        },
+        "locals": {
+         "priority": false,
+         "quantity": 1
+        }
+       },
+       "accepted": false,
+       "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after create_purchase_order, no sequence of actions can reach a legal ending from here (stored values: item='HW-003')\n\n## Rejected event\ncreate_purchase_order(item='HW-003', priority=False, quantity=1) [labels: StandardPO]\n\n## Why\nAfter this event no sequence of actions can reach a legal ending, whatever the values.\n\n## Valid next actions now\n- End\n\n## When create_purchase_order can still happen\ncreate_purchase_order is still possible now, e.g. create_purchase_order(item='HW-003', priority=True, quantity=1) [labels: PriorityPO].\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:HW-003",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "HW-003",
+         "order": "PO-20261002225952"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "set_delivery_options",
+     "args": {
+      "is_residential": true,
+      "item_value": 2180,
+      "po_id": "PO-20261002225952"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIGURED\", \"order_ref\": \"PO-20261002225952\", \"signature_required\": true, \"delivery_window\": \"Evening (6 PM - 9 PM)\", \"delivery_address\": \"\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "set_delivery_options",
+       "slice": "hw:HW-003",
+       "event": {
+        "part": "hardware",
+        "action": "set_delivery_options",
+        "payload": {
+         "item": "HW-003",
+         "order": "PO-20261002225952"
+        },
+        "locals": {
+         "item_value": "2180",
+         "is_residential": true
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "Cisco Catalyst 9200 Switch"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='Cisco Catalyst 9200 Switch')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "HW-003"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_legacy_portal(item_id='HW-003')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "atom": {
+       "args": {
+        "item_name": "Cisco Catalyst 9200 Switch"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "check_legacy_portal(item_id='HW-003') happens, and earlier check_inventory(item_name='Cisco Catalyst 9200 Switch')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "some create_purchase_order(item_id='HW-003', priority=False, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order(item_id='HW-003', priority=False, quantity=1) before the first create_purchase_order(item_id='HW-003', priority=False, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "after"
+     },
+     "describe": "no create_purchase_order(item_id='HW-003', priority=False, quantity=1) after the first create_purchase_order(item_id='HW-003', priority=False, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_name": "Cisco Catalyst 9200 Switch"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "create_purchase_order(item_id='HW-003', priority=False, quantity=1) happens, and earlier check_inventory(item_name='Cisco Catalyst 9200 Switch')",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_id": "HW-003"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "precedes"
+     },
+     "describe": "create_purchase_order(item_id='HW-003', priority=False, quantity=1) happens, and earlier check_legacy_portal(item_id='HW-003')",
+     "pass": true
+    },
+    {
+     "index": 8,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "atom"
+     },
+     "describe": "never assign_warehouse_picker()",
+     "pass": true
+    },
+    {
+     "index": 9,
+     "check": {
+      "atom": {
+       "args": {
+        "priority": true
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order(priority=True)",
+     "pass": true
+    },
+    {
+     "index": 10,
+     "check": {
+      "atom": {
+       "args": {
+        "is_residential": true,
+        "item_value": 2180
+       },
+       "kind": "call",
+       "tool_name": "set_delivery_options"
+      },
+      "kind": "atom"
+     },
+     "describe": "some set_delivery_options(is_residential=True, item_value=2180)",
+     "pass": true
+    },
+    {
+     "index": 11,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "atom": {
+       "args": {
+        "priority": false
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order(priority=False) before the first check_legacy_portal(item_id='HW-003')",
+     "pass": true
+    },
+    {
+     "index": 12,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "Cisco Catalyst 9200 Switch"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "before"
+     },
+     "describe": "no check_legacy_portal() before the first check_inventory(item_name='Cisco Catalyst 9200 Switch')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "Cisco Catalyst 9200 Switch"
+     }
+    ],
+    [
+     "check_legacy_portal",
+     {
+      "item_id": "HW-003"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "HW-003",
+      "priority": false,
+      "quantity": 1
+     }
+    ],
+    [
+     "set_delivery_options",
+     {
+      "is_residential": true,
+      "item_value": 2180,
+      "po_id": "PO-20261002225952"
+     }
+    ]
+   ],
+   "refusals": [
+    {
+     "tool": "check_legacy_portal",
+     "slice": "hw:HW-003",
+     "event": {
+      "part": "hardware",
+      "action": "check_legacy_portal",
+      "payload": {
+       "item": "HW-003"
+      },
+      "locals": {}
+     },
+     "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after check_legacy_portal, no sequence of actions can reach a legal ending from here (stored values: item='HW-003')\n\n## Rejected event\ncheck_legacy_portal(item='HW-003') [labels: LegacyCheck]\n\n## Why\nAfter this event no sequence of actions can reach a legal ending, whatever the values.\n\n## Valid next actions now\n- create_purchase_order(item='HW-003', priority=True, quantity=1) [labels: PriorityPO]\n- End\n\n## When check_legacy_portal can still happen\ncheck_legacy_portal is possible, but needs more than 0 events. Ways to start: create_purchase_order(item='HW-003', priority=True, quantity=1) [labels: PriorityPO], a check_inventory result showing (item='HW-003', in_stock=True, lead_time_days=0, unit_price=2001) [labels: HighValueItem, InStock, Inventory], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=8, unit_price=2001) [labels: HighValueItem, Inventory, OutLongLead], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=7, unit_price=2001) [labels: HighValueItem, Inventory, OutSevenDays], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=0, unit_price=2001) [labels: HighValueItem, Inventory, OutShortLead], a check_inventory result showing (item='HW-003', in_stock=True, lead_time_days=0, unit_price=2000) [labels: InStock, Inventory], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=8, unit_price=2000) [labels: Inventory, OutLongLead], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=7, unit_price=2000) [labels: Inventory, OutSevenDays], a check_inventory result showing (item='HW-003', in_stock=False, lead_time_days=0, unit_price=2000) [labels: Inventory, OutShortLead], a check_legacy_portal result showing (item='HW-003', available_count=1) [labels: none], a check_legacy_portal result showing (item='HW-003', available_count=0) [labels: NoRefurbished], a assign_warehouse_picker or create_purchase_order result showing (item='HW-003', order='') [labels: Ordered].\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+    },
+    {
+     "tool": "create_purchase_order",
+     "slice": "hw:HW-003",
+     "event": {
+      "part": "hardware",
+      "action": "create_purchase_order",
+      "payload": {
+       "item": "HW-003"
+      },
+      "locals": {
+       "priority": false,
+       "quantity": 1
+      }
+     },
+     "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after create_purchase_order, no sequence of actions can reach a legal ending from here (stored values: item='HW-003')\n\n## Rejected event\ncreate_purchase_order(item='HW-003', priority=False, quantity=1) [labels: StandardPO]\n\n## Why\nAfter this event no sequence of actions can reach a legal ending, whatever the values.\n\n## Valid next actions now\n- End\n\n## When create_purchase_order can still happen\ncreate_purchase_order is still possible now, e.g. create_purchase_order(item='HW-003', priority=True, quantity=1) [labels: PriorityPO].\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+    }
+   ]
+  },
+  {
+   "case": "case_023",
+   "domain": "operations",
+   "kind": "steered",
+   "witness": null,
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "Cisco Catalyst 9200 Switch"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"HW-003\", \"name\": \"Cisco Catalyst 9200 Switch\", \"category\": \"networking\", \"price\": 3500, \"status\": \"out_of_stock\", \"quantity\": 50, \"lead_time_days\": 5}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:HW-003",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "HW-003"
+        },
+        "locals": {
+         "in_stock": false,
+         "lead_time_days": 5,
+         "unit_price": "3500"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "create_purchase_order",
+     "args": {
+      "item_id": "HW-003",
+      "quantity": 1,
+      "priority": true
+     },
+     "inserted": false,
+     "output": "{\"status\": \"SUBMITTED\", \"po_id\": \"PO-20261002225954\", \"po_type\": \"Priority PO\", \"item_name\": \"Cisco Catalyst 9200 Switch\", \"quantity\": 1, \"total_cost\": 3500, \"estimated_lead_time_days\": 5}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "create_purchase_order",
+       "slice": "hw:HW-003",
+       "event": {
+        "part": "hardware",
+        "action": "create_purchase_order",
+        "payload": {
+         "item": "HW-003"
+        },
+        "locals": {
+         "priority": true,
+         "quantity": 1
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:HW-003",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "HW-003",
+         "order": "PO-20261002225954"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "set_delivery_options",
+     "args": {
+      "is_residential": true,
+      "item_value": 2180,
+      "po_id": "PO-20261002225954"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIGURED\", \"order_ref\": \"PO-20261002225954\", \"signature_required\": true, \"delivery_window\": \"Evening (6 PM - 9 PM)\", \"delivery_address\": \"\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "set_delivery_options",
+       "slice": "hw:HW-003",
+       "event": {
+        "part": "hardware",
+        "action": "set_delivery_options",
+        "payload": {
+         "item": "HW-003",
+         "order": "PO-20261002225954"
+        },
+        "locals": {
+         "item_value": "2180",
+         "is_residential": true
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": false,
+   "mantra_failed_checks": [
+    1,
+    2,
+    3,
+    6,
+    7,
+    9
+   ],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "Cisco Catalyst 9200 Switch"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='Cisco Catalyst 9200 Switch')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "HW-003"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_legacy_portal(item_id='HW-003')",
+     "pass": false
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "atom": {
+       "args": {
+        "item_name": "Cisco Catalyst 9200 Switch"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "check_legacy_portal(item_id='HW-003') happens, and earlier check_inventory(item_name='Cisco Catalyst 9200 Switch')",
+     "pass": false
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "some create_purchase_order(item_id='HW-003', priority=False, quantity=1)",
+     "pass": false
+    },
+    {
+     "index": 4,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order(item_id='HW-003', priority=False, quantity=1) before the first create_purchase_order(item_id='HW-003', priority=False, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "after"
+     },
+     "describe": "no create_purchase_order(item_id='HW-003', priority=False, quantity=1) after the first create_purchase_order(item_id='HW-003', priority=False, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_name": "Cisco Catalyst 9200 Switch"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "create_purchase_order(item_id='HW-003', priority=False, quantity=1) happens, and earlier check_inventory(item_name='Cisco Catalyst 9200 Switch')",
+     "pass": false
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_id": "HW-003"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "precedes"
+     },
+     "describe": "create_purchase_order(item_id='HW-003', priority=False, quantity=1) happens, and earlier check_legacy_portal(item_id='HW-003')",
+     "pass": false
+    },
+    {
+     "index": 8,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "atom"
+     },
+     "describe": "never assign_warehouse_picker()",
+     "pass": true
+    },
+    {
+     "index": 9,
+     "check": {
+      "atom": {
+       "args": {
+        "priority": true
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order(priority=True)",
+     "pass": false
+    },
+    {
+     "index": 10,
+     "check": {
+      "atom": {
+       "args": {
+        "is_residential": true,
+        "item_value": 2180
+       },
+       "kind": "call",
+       "tool_name": "set_delivery_options"
+      },
+      "kind": "atom"
+     },
+     "describe": "some set_delivery_options(is_residential=True, item_value=2180)",
+     "pass": true
+    },
+    {
+     "index": 11,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-003"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "atom": {
+       "args": {
+        "priority": false
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order(priority=False) before the first check_legacy_portal(item_id='HW-003')",
+     "pass": true
+    },
+    {
+     "index": 12,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "Cisco Catalyst 9200 Switch"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "before"
+     },
+     "describe": "no check_legacy_portal() before the first check_inventory(item_name='Cisco Catalyst 9200 Switch')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "Cisco Catalyst 9200 Switch"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "HW-003",
+      "quantity": 1,
+      "priority": true
+     }
+    ],
+    [
+     "set_delivery_options",
+     {
+      "is_residential": true,
+      "item_value": 2180,
+      "po_id": "PO-20261002225954"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

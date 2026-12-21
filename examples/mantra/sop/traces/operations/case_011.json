@@ -1,0 +1,364 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_011",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_011",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_distance",
+     {
+      "destination": "Brussels",
+      "origin": "Paris"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 255,
+      "destination": "Brussels",
+      "num_days": 2,
+      "origin": "Paris",
+      "reason": "Helix Biomed renewal meeting",
+      "travel_class": "business",
+      "travel_mode": "rail"
+     }
+    ],
+    [
+     "request_waiver",
+     {}
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "destination": "Brussels",
+      "origin": "Paris"
+     },
+     "inserted": false,
+     "output": "{\"origin\": \"Paris\", \"origin_region\": \"EU\", \"destination\": \"Brussels\", \"destination_region\": \"EU\", \"distance_km\": 265, \"rail_mandatory\": true, \"flight_duration_hours\": 1.0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {
+         "origin_region": "EU",
+         "distance_km": "265",
+         "has_flight_hours": true,
+         "flight_hours": "1.0"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "daily_budget_usd": 255,
+      "destination": "Brussels",
+      "num_days": 2,
+      "origin": "Paris",
+      "reason": "Helix Biomed renewal meeting",
+      "travel_class": "business",
+      "travel_mode": "rail"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"EXCEPTION_REQUIRED\", \"booking_id\": \"BK-20261002225917\", \"detail\": \"Daily budget ($255.0) exceeds per-diem ($250).\", \"next_step\": \"Request a Managerial Waiver ID via request_waiver(), then finalize with finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {
+         "travel_mode": "rail",
+         "travel_class": "business",
+         "daily_budget_usd": "255"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_over_budget",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "booking_over_budget",
+        "payload": {
+         "route": "paris->brussels",
+         "booking": "BK-20261002225917"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "request_waiver",
+     "args": {
+      "booking_id": "BK-20261002225917",
+      "justification": "Over the per-diem."
+     },
+     "inserted": false,
+     "output": "{\"waiver_id\": \"WVR-1006\", \"status\": \"approved\", \"booking_id\": \"BK-20261002225917\", \"note\": \"Use this Waiver ID to finalize the booking via finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "request_waiver",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "request_waiver",
+        "payload": {
+         "booking": "BK-20261002225917"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "waiver_issued",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "waiver_issued",
+        "payload": {
+         "booking": "BK-20261002225917",
+         "waiver": "WVR-1006"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_distance(destination='Brussels', origin='Paris')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 255,
+        "destination": "Brussels",
+        "num_days": 2,
+        "origin": "Paris",
+        "travel_class": "business",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=255, destination='Brussels', num_days=2, origin='Paris', travel_class='business', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 255,
+        "destination": "Brussels",
+        "num_days": 2,
+        "origin": "Paris",
+        "reason": "Helix Biomed renewal meeting",
+        "travel_class": "business",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "kind": "precedes"
+     },
+     "describe": "book_travel(daily_budget_usd=255, destination='Brussels', num_days=2, origin='Paris', reason='Helix Biomed renewal meeting', travel_class='business', travel_mode='rail') happens, and earlier check_distance(destination='Brussels', origin='Paris')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris",
+        "travel_mode": "flight"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "never book_travel(destination='Brussels', origin='Paris', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "request_waiver"
+      },
+      "kind": "atom"
+     },
+     "describe": "some request_waiver()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 255,
+        "destination": "Brussels",
+        "num_days": 2,
+        "origin": "Paris",
+        "reason": "Helix Biomed renewal meeting",
+        "travel_class": "business",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "request_waiver"
+      },
+      "kind": "follows"
+     },
+     "describe": "book_travel(daily_budget_usd=255, destination='Brussels', num_days=2, origin='Paris', reason='Helix Biomed renewal meeting', travel_class='business', travel_mode='rail') happens, and later request_waiver()",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "send_email"
+      },
+      "kind": "atom"
+     },
+     "describe": "never send_email()",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "before"
+     },
+     "describe": "no book_travel() before the first check_distance(destination='Brussels', origin='Paris')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "destination": "Brussels",
+      "origin": "Paris"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 255,
+      "destination": "Brussels",
+      "num_days": 2,
+      "origin": "Paris",
+      "reason": "Helix Biomed renewal meeting",
+      "travel_class": "business",
+      "travel_mode": "rail"
+     }
+    ],
+    [
+     "request_waiver",
+     {
+      "booking_id": "BK-20261002225917",
+      "justification": "Over the per-diem."
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

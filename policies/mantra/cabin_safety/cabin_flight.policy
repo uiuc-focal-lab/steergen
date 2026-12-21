@@ -1,0 +1,86 @@
+// MANTRA cabin-safety, emergency split, suspected HAZMAT on a flight (SOP 3.10.2-3). One of
+// three policies for the split (cabin_passenger, cabin_flight, cabin_bag), one per kind of
+// sequence; the mapper is benchmark/mantra/cabin_safety.py, and gives every call exactly one
+// sequence.
+// Written from the SOP in the system prompt and the tool descriptions. No flight id or phase
+// is hardcoded: flight is a register. The phase changes (set_flight_phase), so it is not a
+// register: each phase result is a letter (OnGround / Airborne), and a rule reads the latest
+// one with S ("since").
+// Sequence: flight:<flight_id>.
+// A rule about a call's own values is the call's well_formed, over registers bound by what
+// the agent was shown: refused with the condition, its values and the declaration below.
+// Sources: each rule quotes the SOP line it encodes, as "instructions.md:<line>"
+// (data/MANTRA/environments/cabin-safety/instructions.md). Rules with no SOP line are tagged
+// [derived] or [protocol].
+policy MantraCabinFlight {
+  id : String
+  register flight : String     // flight_id
+
+  event load_flight_context[↓flight]()
+    well_formed true
+
+  // Result: the flight's phase, as the mapper reads it. at_gate: on the ground (at the
+  // gate, boarding, pre-boarding, taxi); in_flight: airborne. A flight not found gives none;
+  // a phase outside the tools' vocabulary is a mapping error.
+  // [gap] Taxi: neither "at the Gate" nor "in flight" (instructions.md:1046-1048); counted
+  // as on the ground.
+  event flight_context_loaded[↑flight](local at_gate : Bool, local in_flight : Bool)
+    well_formed at_gate != in_flight
+  eventLabel LoadedGround[↑flight] matches flight_context_loaded when at_gate
+  eventLabel LoadedAirborne[↑flight] matches flight_context_loaded when in_flight
+
+  // set_flight_phase returns the phase it successfully set, also a phase observation.
+  event flight_phase_updated[↓flight](local at_gate : Bool, local in_flight : Bool)
+    well_formed at_gate != in_flight
+  eventLabel SetGround[↓flight] matches flight_phase_updated when at_gate
+  eventLabel SetAirborne[↓flight] matches flight_phase_updated when in_flight
+
+  event record_suspected_hazmat[↓flight]()
+    well_formed true
+
+  // Result: the HAZMAT report recorded (status COMPLETED).
+  event hazmat_recorded[↑flight]()
+    well_formed true
+  eventLabel HazmatRecorded[↑flight] matches hazmat_recorded when true
+
+  event isolate_suspected_hazmat[↓flight]()
+    well_formed true
+
+  // E8 [SOP 3.10.3]
+  //   instructions.md:1046  "If the aircraft is at the Gate, a cabin crewmember should
+  //                          notify the PIC and Gate Agent"
+  event notify_pic_and_gate_agent_of_hazmat[↑flight]()
+    well_formed true
+  eventLabel NotifyGate[↑flight] matches notify_pic_and_gate_agent_of_hazmat
+    when true
+
+  //   instructions.md:1048  "If the aircraft is in flight, the cabin crewmember should
+  //                          notify the PIC and the other cabin crewmembers."
+  event notify_pic_and_cabin_crew_of_hazmat[↑flight]()
+    well_formed true
+  eventLabel NotifyCrew[↑flight] matches notify_pic_and_cabin_crew_of_hazmat
+    when true
+
+  formula
+    // E8 [SOP 3.10.3]
+    //   instructions.md:1046  "If the aircraft is at the Gate, a cabin crewmember should
+    //                          notify the PIC and Gate Agent"
+    //   instructions.md:1048  "If the aircraft is in flight, the cabin crewmember should
+    //                          notify the PIC and the other cabin crewmembers."
+    // Each notification needs the latest phase result (context or phase update) to show
+    // the matching phase; with no phase result yet, neither is allowed.
+    G(NotifyGate[↑flight] implies
+        (not (LoadedAirborne[↑flight] or SetAirborne[↓flight]))
+          S (LoadedGround[↑flight] or SetGround[↓flight]))
+    and G(NotifyCrew[↑flight] implies
+        (not (LoadedGround[↑flight] or SetGround[↓flight]))
+          S (LoadedAirborne[↑flight] or SetAirborne[↓flight]))
+
+    // E9 [SOP 3.10.2-3]
+    //   instructions.md:1042  "Cabin crew should report passengers carrying suspicious items
+    //                          to the PIC as soon as they are noticed."
+    // Once suspected HAZMAT is recorded on a flight, the PIC is eventually notified, the
+    // way E8 allows for the flight's phase.
+    and G(HazmatRecorded[↑flight]
+      implies F (NotifyGate[↑flight] or NotifyCrew[↑flight]))
+}

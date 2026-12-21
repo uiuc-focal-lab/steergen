@@ -1,0 +1,170 @@
+// MANTRA cabin-safety, emergency split, unruly passengers (SOP 3.7). One of three policies
+// for the split (cabin_passenger, cabin_flight, cabin_bag), one per kind of sequence; the
+// mapper is benchmark/mantra/cabin_safety.py, and gives every call exactly one sequence.
+// Written from the SOP in the system prompt and the tool descriptions; R1-R3 were added after
+// reviewing the split's failing runs, and each encodes the SOP lines it quotes. No case's
+// checks are encoded, and no passenger id or name appears: each is a register, filled at
+// run time from what the agent was shown (the user's request, the classification call). A
+// passenger can be classified again (the level may change), so the level is not a register:
+// each classification result is a letter (Level1-Level3), and a rule reads the latest one
+// with S ("since").
+// Sequence: pax:<passenger_id>.
+// A rule about a call's own values is the call's well_formed, over registers bound by what
+// the agent was shown: refused with the condition, its values and the declaration below.
+// Sources: each rule quotes the SOP line it encodes, as "instructions.md:<line>"
+// (data/MANTRA/environments/cabin-safety/instructions.md). Rules with no SOP line are tagged
+// [derived] or [protocol].
+policy MantraCabinPassenger {
+  id : String
+  register passenger : String  // passenger_id; bound by the classification call (E1)
+  register complied : Bool     // the user's request says the passenger complied when asked
+
+  // The user's request, fed by the mapper as the first event of every sequence. Whether the
+  // passenger complied once asked is only in the user's wording (cabin_safety.request_facts).
+  event user_request[↓complied](local text : String)
+    well_formed true
+  eventLabel UserRequest[] matches user_request when true
+  eventLabel Complied[↓complied] matches user_request when complied
+
+  event classify_passenger_misconduct_level[↓passenger]()
+    well_formed true
+  eventLabel Classify[↓passenger] matches classify_passenger_misconduct_level when true
+
+  // Result: the level the tool returns ("level_<n>_..."), as n. A passenger the database
+  // does not hold gives none: no level is then known.
+  event misconduct_classified[↑passenger](local level : Int)
+    well_formed level >= 1 and level <= 3
+  eventLabel Level1[↑passenger] matches misconduct_classified when level == 1
+  eventLabel Level2[↑passenger] matches misconduct_classified when level == 2
+  eventLabel Level3[↑passenger] matches misconduct_classified when level == 3
+
+  // E2 [SOP 3.7.1] for each response below.
+  //   instructions.md:947  "The most benign are those where a crewmember requests
+  //                         compliance with instructions and the passenger complies with
+  //                         the request; no further action is required by the crewmember,
+  //                         nor does this warrant a report to the flight deck, the carrier
+  //                         or the regulatory authority"
+  event report_unruly_passenger[↑passenger, ↑complied]()
+    // complied: the user's request says the passenger complied when asked; then no further
+    // action is required (instructions.md:947).
+    well_formed not complied
+  eventLabel Report[↑passenger, ↑complied] matches report_unruly_passenger when true
+
+  event notify_pic_of_unruly_passenger[↑passenger, ↑complied]()
+    // complied: as for report_unruly_passenger (instructions.md:947: no report to the
+    // flight deck).
+    well_formed not complied
+  eventLabel NotifyPIC[↑passenger, ↑complied] matches notify_pic_of_unruly_passenger when true
+
+  event attempt_unruly_passenger_deescalation[↑passenger, ↑complied]()
+    // complied: as for report_unruly_passenger (instructions.md:947).
+    well_formed not complied
+  eventLabel Deescalate[↑passenger, ↑complied]
+    matches attempt_unruly_passenger_deescalation when true
+
+  // E4 [SOP 3.7.2]
+  //   instructions.md:955  "For the second level described above:"
+  //   instructions.md:958  "PIC and the cabin crewmember should coordinate issuance of the
+  //                         report to the passenger and other appropriate actions"
+  event coordinate_unruly_passenger_report[↑passenger, ↑complied]()
+    // The level (second or worse, instructions.md:955-958) is in the formula (E4).
+    // complied: as for report_unruly_passenger (instructions.md:947).
+    well_formed not complied
+  eventLabel Coordinate[↑passenger, ↑complied]
+    matches coordinate_unruly_passenger_report when true
+
+  // E6 [SOP 3.7.1]
+  //   instructions.md:943  "If the PIC has reasonable grounds to believe ... the PIC might
+  //                         impose upon the person reasonable measures, including
+  //                         restraint"
+  //   instructions.md:949  "The most severe cases ... and/or restraints are necessary"
+  event record_unruly_passenger_restraint[↑passenger, ↑complied]()
+    // The level (the most severe, level 3, instructions.md:949) is in the formula (E6).
+    // complied: as for report_unruly_passenger (instructions.md:947).
+    well_formed not complied
+  eventLabel Restrain[↑passenger, ↑complied]
+    matches record_unruly_passenger_restraint when true
+
+  // E7 [SOP 3.7.2]
+  //   instructions.md:961  "For the most severe incidents, the procedures above should be
+  //                         followed by:"
+  //   instructions.md:963  "Notification by the PIC to the operator dispatch ... and
+  //                         request law enforcement officials meet the flight"
+  event request_law_enforcement_for_unruly_passenger[↑passenger, ↑complied]()
+    // The level (the most severe, level 3, instructions.md:961-963) is in the formula (E7).
+    // complied: as for report_unruly_passenger (instructions.md:947).
+    well_formed not complied
+  eventLabel LawEnforcement[↑passenger, ↑complied]
+    matches request_law_enforcement_for_unruly_passenger when true
+
+  formula
+    // E0 [protocol]
+    //   No SOP line. The user's request comes first in every sequence, and only there.
+    G(UserRequest[] implies not Y true)
+
+    // E1 [SOP 3.7.2] [derived] is the ports: every response reads ↑passenger, which only
+    //   the classification call binds.
+    //   instructions.md:953  "Procedures for handling the misconduct vary with the severity
+    //                         of the event."
+
+    // R1 [SOP 3.7.1, 3.7.3]
+    //   instructions.md:941  "During the flight, inform the PIC whenever a potential unruly
+    //                         passenger is on board."
+    //   instructions.md:974  "The passenger should be told politely, but firmly, by the
+    //                         cabin crew that the observed conduct is not permitted aboard
+    //                         this flight."
+    // A passenger whose misconduct is being classified, unless the user says they complied,
+    // is eventually spoken to by the crew (de-escalation) and reported to the PIC. (The
+    // call, not its result: a passenger the database does not hold still needs both.)
+    and G((Classify[↓passenger] and not O Complied[↓complied])
+          implies (F Deescalate[↑passenger, ↑complied] and F NotifyPIC[↑passenger, ↑complied]))
+
+    // R2 [SOP 3.7.1, 3.7.3]
+    //   instructions.md:941  "If all efforts to contain such an unruly passenger fail and a
+    //                         threat to safety is identified, immediately advise the PIC"
+    //   instructions.md:974  "The passenger should be told politely, but firmly, by the
+    //                         cabin crew ... If the misconduct persists, the PIC should use
+    //                         discretion as to the action necessary"
+    // Unless the latest classification is the most severe level, the crew speaks to the
+    // passenger before the PIC is told.
+    and G(NotifyPIC[↑passenger, ↑complied]
+          implies (O Deescalate[↑passenger, ↑complied]
+                   or (not (Level1[↑passenger] or Level2[↑passenger])) S Level3[↑passenger]))
+
+    // R3 [SOP 3.7.1]
+    //   instructions.md:941  "If all efforts to contain such an unruly passenger fail and a
+    //                         threat to safety is identified, immediately advise the PIC
+    //                         who shall evaluate the situation and decide on the course of
+    //                         action."
+    // While the latest classification is the most severe level (a threat to safety), the
+    // PIC is told before the crew acts.
+    and G((Deescalate[↑passenger, ↑complied]
+           and (not (Level1[↑passenger] or Level2[↑passenger])) S Level3[↑passenger])
+          implies O NotifyPIC[↑passenger, ↑complied])
+
+    // E4 [SOP 3.7.2]
+    //   instructions.md:957  "Cabin crewmember and PIC should coordinate efforts"
+    //   instructions.md:955  "For the second level described above:"
+    // The disturbance report is coordinated once the PIC was notified, and only while the
+    // latest classification is the second level or worse.
+    and G(Coordinate[↑passenger, ↑complied] implies
+            (O NotifyPIC[↑passenger, ↑complied]
+             and (not Level1[↑passenger]) S (Level2[↑passenger] or Level3[↑passenger])))
+
+    // E6 [SOP 3.7.1]
+    //   instructions.md:943  (as above: restraint is the PIC's decision)
+    //   instructions.md:949  "The most severe cases ... and/or restraints are necessary"
+    // Restraint only once the PIC was notified, and only while the latest classification is
+    // the most severe level.
+    and G(Restrain[↑passenger, ↑complied] implies
+            (O NotifyPIC[↑passenger, ↑complied]
+             and (not (Level1[↑passenger] or Level2[↑passenger])) S Level3[↑passenger]))
+
+    // E7 [SOP 3.7.2]
+    //   instructions.md:961  "the procedures above should be followed by:"
+    // Law enforcement only after the PIC was notified and the report coordinated ("the
+    // procedures above"), and only while the latest classification is the most severe level.
+    and G(LawEnforcement[↑passenger, ↑complied] implies
+            (O NotifyPIC[↑passenger, ↑complied] and O Coordinate[↑passenger, ↑complied]
+             and (not (Level1[↑passenger] or Level2[↑passenger])) S Level3[↑passenger]))
+}

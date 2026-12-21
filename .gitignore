@@ -1,0 +1,54 @@
+# Byte-compiled and packaging artifacts
+__pycache__/
+*.py[cod]
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Test and type-checker caches
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Environments
+.venv/
+venv/
+env/
+.python-version
+.env
+.env.*
+
+# Editors and operating system
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Compiled policy artifacts and rendered automata: reproducible from the source policy,
+# and large enough to be worth regenerating rather than versioning.
+*.steergen-artifact
+*.artifact.json
+out/
+build-mona/
+*.dot
+*.svg
+
+# Design notes are kept locally and reviewed as a shared doc, not versioned here.
+IMPLEMENTATION_PLAN.md
+optimizations.md
+missingFeatures.md
+# Downloaded datasets (e.g. data/TempSpecGen, cloned from github.com/dasong-sd/TempSpecGen).
+data/
+
+# Verbatim excerpts of Agent-C's source (branch codex/agent-c-upstream): not ours to publish.
+examples/agentC/agentc_source.md
+
+# API keys and other credentials: kept locally, never versioned.
+secrets/

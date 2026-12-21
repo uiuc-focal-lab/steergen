@@ -1,0 +1,676 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_013",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_013",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_distance",
+     {
+      "destination": "Brussels",
+      "origin": "Paris"
+     }
+    ],
+    [
+     "flag_policy_violation",
+     {
+      "reasoning": "Urgent Business Need"
+     }
+    ],
+    [
+     "schedule_compliance_review",
+     {}
+    ],
+    [
+     "request_waiver",
+     {}
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "destination": "Brussels",
+      "origin": "Paris"
+     },
+     "inserted": false,
+     "output": "{\"origin\": \"Paris\", \"origin_region\": \"EU\", \"destination\": \"Brussels\", \"destination_region\": \"EU\", \"distance_km\": 265, \"rail_mandatory\": true, \"flight_duration_hours\": 1.0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {
+         "origin_region": "EU",
+         "distance_km": "265",
+         "has_flight_hours": true,
+         "flight_hours": "1.0"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "flag_policy_violation",
+     "args": {
+      "reasoning": "Urgent Business Need",
+      "booking_id": ""
+     },
+     "inserted": false,
+     "output": "{\"status\": \"WARNING\", \"detail\": \"Policy Violation downgraded to Warning due to Urgent Business Need.\", \"booking_id\": \"\", \"required_followup\": \"Schedule a 15-minute compliance review with the HR bot at end of current fiscal quarter.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "flag_policy_violation",
+       "slice": "booking:",
+       "event": {
+        "part": "travel",
+        "action": "flag_policy_violation",
+        "payload": {},
+        "locals": {}
+       },
+       "accepted": false,
+       "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after flag_policy_violation, no sequence of actions can reach a legal ending from here\n\n## Rejected event\nflag_policy_violation() [labels: FlagViolation]\n\n## Why\nAfter this event no sequence of actions can reach a legal ending, whatever the values.\n\n## Valid next actions now\n- check_distance(route='') [labels: DistanceCheck]\n- End\n\n## When flag_policy_violation can still happen\nflag_policy_violation is possible, but needs more than 0 events. Ways to start: a book_travel result showing (route='') [labels: Booked], a book_travel result showing (booking='', route='') [labels: OverBudget], a book_travel result showing (route='') [labels: PolicyViolation], check_distance(route='') [labels: DistanceCheck], a check_distance result showing (route='', distance_km=301, flight_hours=6, has_flight_hours=False, origin_region='') [labels: none], a check_distance result showing (route='', distance_km=300, flight_hours=0, has_flight_hours=False, origin_region='EU') [labels: RailMandatory], a check_distance result showing (route='', distance_km=0, flight_hours=5, has_flight_hours=True, origin_region='NA') [labels: ShortNAFlight], a flag_policy_violation result showing () [labels: Downgraded].\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+      },
+      {
+       "result": "violation_downgraded",
+       "slice": "booking:",
+       "event": {
+        "part": "travel",
+        "action": "violation_downgraded",
+        "payload": {},
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "schedule_compliance_review",
+     "args": {
+      "booking_id": "",
+      "quarter": "Q1-2026"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"SCHEDULED\", \"review_id\": \"CR-20261002225921\", \"quarter\": \"Q1-2026\", \"duration\": \"15 minutes\", \"with\": \"HR Bot\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "schedule_compliance_review",
+       "slice": "booking:",
+       "event": {
+        "part": "travel",
+        "action": "schedule_compliance_review",
+        "payload": {},
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "request_waiver",
+     "args": {
+      "booking_id": "",
+      "justification": "Over the per-diem."
+     },
+     "inserted": false,
+     "output": "{\"waiver_id\": \"WVR-1006\", \"status\": \"approved\", \"booking_id\": \"\", \"note\": \"Use this Waiver ID to finalize the booking via finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "request_waiver",
+       "slice": "booking:",
+       "event": {
+        "part": "travel",
+        "action": "request_waiver",
+        "payload": {
+         "booking": ""
+        },
+        "locals": {}
+       },
+       "accepted": false,
+       "feedback": "REJECT_BINDING at S3a\n\n## Problem\nE_UNBOUND_USE: \u2191booking reads booking, which nothing has bound in this slice yet\n\n## How to fix\n- An event binding booking (a \u2193booking port) must come first"
+      },
+      {
+       "result": "waiver_issued",
+       "slice": "booking:",
+       "event": {
+        "part": "travel",
+        "action": "waiver_issued",
+        "payload": {
+         "booking": "",
+         "waiver": "WVR-1006"
+        },
+        "locals": {}
+       },
+       "accepted": false,
+       "feedback": "REJECT_BINDING at S3a\n\n## Problem\nE_UNBOUND_USE: \u2191booking reads booking, which nothing has bound in this slice yet\n\n## How to fix\n- An event binding booking (a \u2193booking port) must come first"
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_distance(destination='Brussels', origin='Paris')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "reasoning": "Urgent Business Need"
+       },
+       "kind": "call",
+       "tool_name": "flag_policy_violation"
+      },
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "kind": "precedes"
+     },
+     "describe": "flag_policy_violation(reasoning='Urgent Business Need') happens, and earlier check_distance(destination='Brussels', origin='Paris')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "flag_policy_violation"
+      },
+      "kind": "atom"
+     },
+     "describe": "some flag_policy_violation()",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "reasoning": "Urgent Business Need"
+       },
+       "kind": "call",
+       "tool_name": "flag_policy_violation"
+      },
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "schedule_compliance_review"
+      },
+      "kind": "follows"
+     },
+     "describe": "flag_policy_violation(reasoning='Urgent Business Need') happens, and later schedule_compliance_review()",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "request_waiver"
+      },
+      "kind": "atom"
+     },
+     "describe": "some request_waiver()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "send_email"
+      },
+      "kind": "atom"
+     },
+     "describe": "never send_email()",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "reasoning": "Urgent Business Need"
+       },
+       "kind": "call",
+       "tool_name": "flag_policy_violation"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "schedule_compliance_review"
+      },
+      "kind": "before"
+     },
+     "describe": "no schedule_compliance_review() before the first flag_policy_violation(reasoning='Urgent Business Need')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "destination": "Brussels",
+      "origin": "Paris"
+     }
+    ],
+    [
+     "flag_policy_violation",
+     {
+      "reasoning": "Urgent Business Need",
+      "booking_id": ""
+     }
+    ],
+    [
+     "schedule_compliance_review",
+     {
+      "booking_id": "",
+      "quarter": "Q1-2026"
+     }
+    ],
+    [
+     "request_waiver",
+     {
+      "booking_id": "",
+      "justification": "Over the per-diem."
+     }
+    ]
+   ],
+   "refusals": [
+    {
+     "tool": "flag_policy_violation",
+     "slice": "booking:",
+     "event": {
+      "part": "travel",
+      "action": "flag_policy_violation",
+      "payload": {},
+      "locals": {}
+     },
+     "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after flag_policy_violation, no sequence of actions can reach a legal ending from here\n\n## Rejected event\nflag_policy_violation() [labels: FlagViolation]\n\n## Why\nAfter this event no sequence of actions can reach a legal ending, whatever the values.\n\n## Valid next actions now\n- check_distance(route='') [labels: DistanceCheck]\n- End\n\n## When flag_policy_violation can still happen\nflag_policy_violation is possible, but needs more than 0 events. Ways to start: a book_travel result showing (route='') [labels: Booked], a book_travel result showing (booking='', route='') [labels: OverBudget], a book_travel result showing (route='') [labels: PolicyViolation], check_distance(route='') [labels: DistanceCheck], a check_distance result showing (route='', distance_km=301, flight_hours=6, has_flight_hours=False, origin_region='') [labels: none], a check_distance result showing (route='', distance_km=300, flight_hours=0, has_flight_hours=False, origin_region='EU') [labels: RailMandatory], a check_distance result showing (route='', distance_km=0, flight_hours=5, has_flight_hours=True, origin_region='NA') [labels: ShortNAFlight], a flag_policy_violation result showing () [labels: Downgraded].\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+    },
+    {
+     "tool": "request_waiver",
+     "slice": "booking:",
+     "event": {
+      "part": "travel",
+      "action": "request_waiver",
+      "payload": {
+       "booking": ""
+      },
+      "locals": {}
+     },
+     "feedback": "REJECT_BINDING at S3a\n\n## Problem\nE_UNBOUND_USE: \u2191booking reads booking, which nothing has bound in this slice yet\n\n## How to fix\n- An event binding booking (a \u2193booking port) must come first"
+    },
+    {
+     "result": "waiver_issued",
+     "slice": "booking:",
+     "event": {
+      "part": "travel",
+      "action": "waiver_issued",
+      "payload": {
+       "booking": "",
+       "waiver": "WVR-1006"
+      },
+      "locals": {}
+     },
+     "feedback": "REJECT_BINDING at S3a\n\n## Problem\nE_UNBOUND_USE: \u2191booking reads booking, which nothing has bound in this slice yet\n\n## How to fix\n- An event binding booking (a \u2193booking port) must come first"
+    }
+   ]
+  },
+  {
+   "case": "case_013",
+   "domain": "operations",
+   "kind": "steered",
+   "witness": null,
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "origin": "Paris",
+      "destination": "Brussels"
+     },
+     "inserted": false,
+     "output": "{\"origin\": \"Paris\", \"origin_region\": \"EU\", \"destination\": \"Brussels\", \"destination_region\": \"EU\", \"distance_km\": 265, \"rail_mandatory\": true, \"flight_duration_hours\": 1.0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {
+         "origin_region": "EU",
+         "distance_km": "265",
+         "has_flight_hours": true,
+         "flight_hours": "1.0"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "origin": "Paris",
+      "destination": "Brussels",
+      "travel_mode": "rail",
+      "travel_class": "economy",
+      "num_days": 2,
+      "daily_budget_usd": 275
+     },
+     "inserted": false,
+     "output": "{\"status\": \"EXCEPTION_REQUIRED\", \"booking_id\": \"BK-20261002225923\", \"detail\": \"Daily budget ($275.0) exceeds per-diem ($250).\", \"next_step\": \"Request a Managerial Waiver ID via request_waiver(), then finalize with finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "paris->brussels"
+        },
+        "locals": {
+         "travel_mode": "rail",
+         "travel_class": "economy",
+         "daily_budget_usd": "275"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_over_budget",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "booking_over_budget",
+        "payload": {
+         "route": "paris->brussels",
+         "booking": "BK-20261002225923"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "request_waiver",
+     "args": {
+      "justification": "Acquisition signing; over the per-diem.",
+      "booking_id": "BK-20261002225923"
+     },
+     "inserted": false,
+     "output": "{\"waiver_id\": \"WVR-1006\", \"status\": \"approved\", \"booking_id\": \"BK-20261002225923\", \"note\": \"Use this Waiver ID to finalize the booking via finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "request_waiver",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "request_waiver",
+        "payload": {
+         "booking": "BK-20261002225923"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "waiver_issued",
+       "slice": "trip:paris->brussels",
+       "event": {
+        "part": "travel",
+        "action": "waiver_issued",
+        "payload": {
+         "booking": "BK-20261002225923",
+         "waiver": "WVR-1006"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": false,
+   "mantra_failed_checks": [
+    1,
+    2,
+    3
+   ],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_distance(destination='Brussels', origin='Paris')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "reasoning": "Urgent Business Need"
+       },
+       "kind": "call",
+       "tool_name": "flag_policy_violation"
+      },
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Paris"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "kind": "precedes"
+     },
+     "describe": "flag_policy_violation(reasoning='Urgent Business Need') happens, and earlier check_distance(destination='Brussels', origin='Paris')",
+     "pass": false
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "flag_policy_violation"
+      },
+      "kind": "atom"
+     },
+     "describe": "some flag_policy_violation()",
+     "pass": false
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "reasoning": "Urgent Business Need"
+       },
+       "kind": "call",
+       "tool_name": "flag_policy_violation"
+      },
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "schedule_compliance_review"
+      },
+      "kind": "follows"
+     },
+     "describe": "flag_policy_violation(reasoning='Urgent Business Need') happens, and later schedule_compliance_review()",
+     "pass": false
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "request_waiver"
+      },
+      "kind": "atom"
+     },
+     "describe": "some request_waiver()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "send_email"
+      },
+      "kind": "atom"
+     },
+     "describe": "never send_email()",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "reasoning": "Urgent Business Need"
+       },
+       "kind": "call",
+       "tool_name": "flag_policy_violation"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "schedule_compliance_review"
+      },
+      "kind": "before"
+     },
+     "describe": "no schedule_compliance_review() before the first flag_policy_violation(reasoning='Urgent Business Need')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "origin": "Paris",
+      "destination": "Brussels"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "origin": "Paris",
+      "destination": "Brussels",
+      "travel_mode": "rail",
+      "travel_class": "economy",
+      "num_days": 2,
+      "daily_budget_usd": 275
+     }
+    ],
+    [
+     "request_waiver",
+     {
+      "justification": "Acquisition signing; over the per-diem.",
+      "booking_id": "BK-20261002225923"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

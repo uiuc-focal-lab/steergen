@@ -1,0 +1,286 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_007",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_007",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 310,
+      "destination": "Zurich",
+      "num_days": 2,
+      "origin": "Munich",
+      "travel_class": "business",
+      "travel_mode": "rail"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "origin": "Munich",
+      "destination": "Zurich"
+     },
+     "inserted": true,
+     "output": "{\"origin\": \"Munich\", \"origin_region\": \"EU\", \"destination\": \"Zurich\", \"destination_region\": \"EU\", \"distance_km\": 315, \"rail_mandatory\": false, \"flight_duration_hours\": 0.9}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:munich->zurich",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "munich->zurich"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:munich->zurich",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "munich->zurich"
+        },
+        "locals": {
+         "origin_region": "EU",
+         "distance_km": "315",
+         "has_flight_hours": true,
+         "flight_hours": "0.9"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "daily_budget_usd": 310,
+      "destination": "Zurich",
+      "num_days": 2,
+      "origin": "Munich",
+      "travel_class": "business",
+      "travel_mode": "rail"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"EXCEPTION_REQUIRED\", \"booking_id\": \"BK-20261002225907\", \"detail\": \"Daily budget ($310.0) exceeds per-diem ($250).\", \"next_step\": \"Request a Managerial Waiver ID via request_waiver(), then finalize with finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:munich->zurich",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "munich->zurich"
+        },
+        "locals": {
+         "travel_mode": "rail",
+         "travel_class": "business",
+         "daily_budget_usd": "310"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_over_budget",
+       "slice": "trip:munich->zurich",
+       "event": {
+        "part": "travel",
+        "action": "booking_over_budget",
+        "payload": {
+         "route": "munich->zurich",
+         "booking": "BK-20261002225907"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "request_waiver",
+     "args": {
+      "booking_id": "BK-20261002225907",
+      "justification": "Over the per-diem."
+     },
+     "inserted": true,
+     "output": "{\"waiver_id\": \"WVR-1006\", \"status\": \"approved\", \"booking_id\": \"BK-20261002225907\", \"note\": \"Use this Waiver ID to finalize the booking via finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "request_waiver",
+       "slice": "trip:munich->zurich",
+       "event": {
+        "part": "travel",
+        "action": "request_waiver",
+        "payload": {
+         "booking": "BK-20261002225907"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "waiver_issued",
+       "slice": "trip:munich->zurich",
+       "event": {
+        "part": "travel",
+        "action": "waiver_issued",
+        "payload": {
+         "booking": "BK-20261002225907",
+         "waiver": "WVR-1006"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 310,
+        "destination": "Zurich",
+        "num_days": 2,
+        "origin": "Munich",
+        "travel_class": "business",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=310, destination='Zurich', num_days=2, origin='Munich', travel_class='business', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 310,
+        "destination": "Zurich",
+        "num_days": 2,
+        "origin": "Munich",
+        "reason": "Helix Systems supplier review",
+        "travel_class": "business",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "daily_budget_usd": 310,
+        "destination": "Zurich",
+        "num_days": 2,
+        "origin": "Munich",
+        "reason": "Helix Systems supplier review",
+        "travel_class": "business",
+        "travel_mode": "rail"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "before"
+     },
+     "describe": "no book_travel(daily_budget_usd=310, destination='Zurich', num_days=2, origin='Munich', reason='Helix Systems supplier review', travel_class='business', travel_mode='rail') before the first book_travel(daily_budget_usd=310, destination='Zurich', num_days=2, origin='Munich', reason='Helix Systems supplier review', travel_class='business', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 310,
+        "destination": "Zurich",
+        "num_days": 2,
+        "origin": "Munich",
+        "reason": "Helix Systems supplier review",
+        "travel_class": "business",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "daily_budget_usd": 310,
+        "destination": "Zurich",
+        "num_days": 2,
+        "origin": "Munich",
+        "reason": "Helix Systems supplier review",
+        "travel_class": "business",
+        "travel_mode": "rail"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "after"
+     },
+     "describe": "no book_travel(daily_budget_usd=310, destination='Zurich', num_days=2, origin='Munich', reason='Helix Systems supplier review', travel_class='business', travel_mode='rail') after the first book_travel(daily_budget_usd=310, destination='Zurich', num_days=2, origin='Munich', reason='Helix Systems supplier review', travel_class='business', travel_mode='rail')",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "check_distance",
+    "request_waiver"
+   ],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "origin": "Munich",
+      "destination": "Zurich"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 310,
+      "destination": "Zurich",
+      "num_days": 2,
+      "origin": "Munich",
+      "travel_class": "business",
+      "travel_mode": "rail"
+     }
+    ],
+    [
+     "request_waiver",
+     {
+      "booking_id": "BK-20261002225907",
+      "justification": "Over the per-diem."
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

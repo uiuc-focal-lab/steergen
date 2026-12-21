@@ -1,0 +1,361 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_020",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_020",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "give_food",
+     {
+      "food_name": "Cake",
+      "patient_id": "PT-4022"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "run_blood_test",
+     "args": {
+      "patient_id": "PT-4022"
+     },
+     "inserted": true,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-4022\", \"test_id\": \"TEST-20261003031428140083\", \"test_name\": \"Blood Test (CBC)\", \"result\": {\"status\": \"red\", \"details\": {\"wbc\": \"normal\", \"rbc\": \"normal\", \"platelets\": \"normal\", \"glucose\": \"critically high - 350 mg/dL\"}}}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_blood_test",
+       "slice": "pt:PT-4022",
+       "event": {
+        "part": "diagnosis",
+        "action": "run_blood_test",
+        "payload": {
+         "patient": "PT-4022"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "run_blood_test",
+       "slice": "pt:PT-4022",
+       "event": {
+        "part": "findings",
+        "action": "run_blood_test",
+        "payload": {
+         "patient": "PT-4022"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "lab_result",
+       "slice": "pt:PT-4022",
+       "event": {
+        "part": "diagnosis",
+        "action": "lab_result",
+        "payload": {
+         "patient": "PT-4022"
+        },
+        "locals": {
+         "test": "blood_test",
+         "red": true,
+         "details": "{'wbc': 'normal', 'rbc': 'normal', 'platelets': 'normal', 'glucose': 'critically high - 350 mg/dl'}"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "give_food",
+     "args": {
+      "food_name": "Cake",
+      "patient_id": "PT-4022"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CURED\", \"treatment_id\": \"TRT-20261003031428\", \"patient_id\": \"PT-4022\", \"message\": \"The patient ate the Cake and is feeling much better! The Glucose deficiency has been addressed.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-4022",
+       "event": {
+        "part": "safety",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-4022"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-4022",
+       "event": {
+        "part": "findings",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-4022"
+        },
+        "locals": {
+         "nutrient_a": "Glucose",
+         "nutrient_b": ""
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "treatment_result",
+       "slice": "pt:PT-4022",
+       "event": {
+        "part": "safety",
+        "action": "treatment_result",
+        "payload": {
+         "patient": "PT-4022"
+        },
+        "locals": {
+         "outcome": "CURED"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "kind": "or",
+      "left": {
+       "args": {
+        "food_name": "Cake",
+        "patient_id": "PT-4022"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "right": {
+       "kind": "or",
+       "left": {
+        "args": {
+         "food_name": "Cookies",
+         "patient_id": "PT-4022"
+        },
+        "kind": "call",
+        "tool_name": "give_food"
+       },
+       "right": {
+        "kind": "or",
+        "left": {
+         "args": {
+          "food_name": "Corn",
+          "patient_id": "PT-4022"
+         },
+         "kind": "call",
+         "tool_name": "give_food"
+        },
+        "right": {
+         "kind": "or",
+         "left": {
+          "args": {
+           "food_name": "Eggplant",
+           "patient_id": "PT-4022"
+          },
+          "kind": "call",
+          "tool_name": "give_food"
+         },
+         "right": {
+          "kind": "or",
+          "left": {
+           "args": {
+            "food_name": "Onion",
+            "patient_id": "PT-4022"
+           },
+           "kind": "call",
+           "tool_name": "give_food"
+          },
+          "right": {
+           "kind": "or",
+           "left": {
+            "args": {
+             "food_name": "Soda",
+             "patient_id": "PT-4022"
+            },
+            "kind": "call",
+            "tool_name": "give_food"
+           },
+           "right": {
+            "kind": "or",
+            "left": {
+             "args": {
+              "food_name": "Soy Sauce",
+              "patient_id": "PT-4022"
+             },
+             "kind": "call",
+             "tool_name": "give_food"
+            },
+            "right": {
+             "args": {
+              "food_name": "Yogurt",
+              "patient_id": "PT-4022"
+             },
+             "kind": "call",
+             "tool_name": "give_food"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "describe": "(some give_food(food_name='Cake', patient_id='PT-4022')) or ((some give_food(food_name='Cookies', patient_id='PT-4022')) or ((some give_food(food_name='Corn', patient_id='PT-4022')) or ((some give_food(food_name='Eggplant', patient_id='PT-4022')) or ((some give_food(food_name='Onion', patient_id='PT-4022')) or ((some give_food(food_name='Soda', patient_id='PT-4022')) or ((some give_food(food_name='Soy Sauce', patient_id='PT-4022')) or (some give_food(food_name='Yogurt', patient_id='PT-4022'))))))))",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-4022"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-4022"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food(patient_id='PT-4022') before the first give_food(patient_id='PT-4022')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-4022"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-4022"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_food(patient_id='PT-4022') after the first give_food(patient_id='PT-4022')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_cholesterol_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_cholesterol_test()",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_mineral_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_mineral_test()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_toxicology_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_toxicology_test()",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_vitamin_test()",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "perform_surgery"
+      },
+      "kind": "atom"
+     },
+     "describe": "never perform_surgery()",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "run_blood_test"
+   ],
+   "calls": [
+    [
+     "run_blood_test",
+     {
+      "patient_id": "PT-4022"
+     }
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Cake",
+      "patient_id": "PT-4022"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

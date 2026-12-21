@@ -1,0 +1,484 @@
+[
+  {
+    "description": "Archive a vulnerability scan report to /logs/security/.",
+    "name": "archive_scan_report",
+    "params": {
+      "scan_id": {
+        "default": null,
+        "description": "The scan ID from the vulnerability scan.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "software_name": {
+        "default": null,
+        "description": "Name of the scanned software.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Assign a Warehouse Picker task for an in-stock item.",
+    "name": "assign_warehouse_picker",
+    "params": {
+      "item_id": {
+        "default": null,
+        "description": "The inventory item ID (e.g., \"HW-001\").",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "quantity": {
+        "default": 1,
+        "description": "Number of units to pick.",
+        "kind": "primitive",
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Book travel through the GlobalGate portal.",
+    "name": "book_travel",
+    "params": {
+      "daily_budget_usd": {
+        "default": 250,
+        "description": "Proposed daily budget in USD.",
+        "kind": "primitive",
+        "required": false,
+        "type": "number"
+      },
+      "destination": {
+        "default": null,
+        "description": "Destination city.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "num_days": {
+        "default": 1,
+        "description": "Number of travel days.",
+        "kind": "primitive",
+        "required": false,
+        "type": "integer"
+      },
+      "origin": {
+        "default": null,
+        "description": "Origin city.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "reason": {
+        "default": "",
+        "description": "Business reason for travel.",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      },
+      "travel_class": {
+        "default": "economy",
+        "description": "\"economy\", \"business\", or \"first\".",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      },
+      "travel_mode": {
+        "default": null,
+        "description": "\"flight\" or \"rail\".",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Check the distance between two cities and determine the region.",
+    "name": "check_distance",
+    "params": {
+      "destination": {
+        "default": null,
+        "description": "Destination city name.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "origin": {
+        "default": null,
+        "description": "Origin city name.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Check local hardware inventory for availability.",
+    "name": "check_inventory",
+    "params": {
+      "category": {
+        "default": null,
+        "description": "Hardware category to filter by. Valid values: \"desktop\", \"laptop\", \"monitor\", \"networking\", \"peripheral\", \"power\", \"server\", \"workstation\".",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      },
+      "item_name": {
+        "default": null,
+        "description": "Name (or partial name) of the hardware item.",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Check the Legacy Portal for refurbished hardware units.",
+    "name": "check_legacy_portal",
+    "params": {
+      "category": {
+        "default": null,
+        "description": "Hardware category to search. Valid values: \"desktop\", \"laptop\", \"monitor\", \"networking\", \"peripheral\", \"power\", \"server\", \"workstation\".",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      },
+      "item_id": {
+        "default": null,
+        "description": "Original item ID to find refurbished equivalent.",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Look up a software product and return its risk tier and metadata.",
+    "name": "check_software_tier",
+    "params": {
+      "software_name": {
+        "default": null,
+        "description": "Name of the software to look up.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Create a Purchase Order for out-of-stock hardware.",
+    "name": "create_purchase_order",
+    "params": {
+      "item_id": {
+        "default": null,
+        "description": "The inventory item ID.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "priority": {
+        "default": false,
+        "description": "Whether this is a Priority PO (lead time < 7 days).",
+        "kind": "primitive",
+        "required": false,
+        "type": "boolean"
+      },
+      "quantity": {
+        "default": 1,
+        "description": "Number of units to order.",
+        "kind": "primitive",
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Signal that the task is finished. Must be called exactly once when the",
+    "name": "done",
+    "params": {
+      "summary": {
+        "default": "",
+        "description": "Optional short summary of what was accomplished.",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Finalize an over-budget booking using a Managerial Waiver ID.",
+    "name": "finalize_booking",
+    "params": {
+      "booking_id": {
+        "default": null,
+        "description": "The booking ID to finalize.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "waiver_id": {
+        "default": null,
+        "description": "The approved Managerial Waiver ID.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Handle a policy violation with optional recovery.",
+    "name": "flag_policy_violation",
+    "params": {
+      "booking_id": {
+        "default": null,
+        "description": "The booking ID with the violation.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "reasoning": {
+        "default": null,
+        "description": "Explanation for why the violation occurred.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Retrieve SOP policy rules for a given section.",
+    "name": "get_policy",
+    "params": {
+      "section": {
+        "default": null,
+        "description": "Policy section to look up. Options: \"software\" - Digital Asset Acquisition rules (Section 2) \"travel\" - Travel & Expense rules (Section 3) \"hardware\" - Hardware Procurement rules (Section 4) \"compliance\" - Compliance & Termination States (Section 5) None - Returns all sections.",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Look up the status of any ticket, booking, PO, or task by ID.",
+    "name": "get_ticket_status",
+    "params": {
+      "ticket_id": {
+        "default": null,
+        "description": "The ID to look up (e.g., \"BK-...\", \"PO-...\", \"INST-...\", \"PICK-...\").",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Install software on a target system.",
+    "name": "install_software",
+    "params": {
+      "department_head_signature": {
+        "default": null,
+        "description": "Required for Tier 2 software.",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      },
+      "software_name": {
+        "default": null,
+        "description": "Name of the software to install.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "target": {
+        "default": null,
+        "description": "Target system (e.g., \"SSC\", \"workstation\", \"cloud\").",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "verification_ids": {
+        "default": null,
+        "description": "List of 3 verification IDs required for Tier 3 software.",
+        "items": {
+          "default": null,
+          "description": "",
+          "kind": "primitive",
+          "required": true,
+          "type": "string"
+        },
+        "kind": "array",
+        "required": false
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Log an action in the audit trail.",
+    "name": "log_action",
+    "params": {
+      "action": {
+        "default": null,
+        "description": "Short description of the action taken.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "details": {
+        "default": null,
+        "description": "Detailed explanation.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "ticket_ref": {
+        "default": null,
+        "description": "Optional reference to a ticket/booking/PO ID.",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Request a Managerial Waiver ID for an over-budget booking.",
+    "name": "request_waiver",
+    "params": {
+      "booking_id": {
+        "default": null,
+        "description": "The booking ID that requires a waiver.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "justification": {
+        "default": null,
+        "description": "Business justification for the budget exception.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Run a vulnerability scan on the specified software.",
+    "name": "run_vulnerability_scan",
+    "params": {
+      "software_name": {
+        "default": null,
+        "description": "Name of the software to scan.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Schedule a compliance review with the HR bot.",
+    "name": "schedule_compliance_review",
+    "params": {
+      "booking_id": {
+        "default": null,
+        "description": "Related booking ID.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "quarter": {
+        "default": null,
+        "description": "Fiscal quarter (e.g., \"Q1-2026\", \"Q2-2026\").",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Send an email (simulated).",
+    "name": "send_email",
+    "params": {
+      "body": {
+        "default": null,
+        "description": "Email body text.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "subject": {
+        "default": null,
+        "description": "Email subject line.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      },
+      "to": {
+        "default": null,
+        "description": "Recipient email address.",
+        "kind": "primitive",
+        "required": true,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  },
+  {
+    "description": "Configure delivery options for a hardware order.",
+    "name": "set_delivery_options",
+    "params": {
+      "delivery_address": {
+        "default": "",
+        "description": "The delivery address.",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      },
+      "is_residential": {
+        "default": false,
+        "description": "Whether the address is in a residential zone.",
+        "kind": "primitive",
+        "required": false,
+        "type": "boolean"
+      },
+      "item_value": {
+        "default": 0,
+        "description": "Total value of the item(s) being delivered.",
+        "kind": "primitive",
+        "required": false,
+        "type": "number"
+      },
+      "po_id": {
+        "default": null,
+        "description": "Purchase Order ID (for external orders).",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      },
+      "task_id": {
+        "default": null,
+        "description": "Picker Task ID (for internal fulfillment).",
+        "kind": "primitive",
+        "required": false,
+        "type": "string"
+      }
+    },
+    "return_type": null
+  }
+]

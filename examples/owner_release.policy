@@ -1,0 +1,19 @@
+// A sequence may claim a resource, and must release it before it ends — but only the
+// sequence whose id matches the claimed owner can release it. So claiming on behalf of
+// someone else is legal on its own and leaves an obligation nothing can discharge.
+//
+// `id` is the sequence's own id: readable in any condition, never bound, never a register.
+policy OwnerRelease {
+  id : String
+  register owner : String
+
+  event claim[↓owner]()
+    well_formed owner != ""
+  eventLabel claim[↓owner] matches claim when true
+
+  event release[↑owner]()
+    well_formed owner == id
+  eventLabel release[↑owner] matches release when true
+
+  formula G(claim[↓owner] implies F release[↑owner])
+}

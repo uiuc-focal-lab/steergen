@@ -1,0 +1,203 @@
+{
+  "check_ids": [
+    "check_000",
+    "check_001",
+    "check_002",
+    "check_003",
+    "check_004",
+    "check_005",
+    "check_006",
+    "check_007",
+    "check_008",
+    "check_009"
+  ],
+  "checks": [
+    {
+      "atom": {
+        "args": {
+          "item_name": "Lenovo ThinkStation P360"
+        },
+        "kind": "call",
+        "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+    },
+    {
+      "atom": {
+        "args": {
+          "item_id": "HW-010"
+        },
+        "kind": "call",
+        "tool_name": "check_legacy_portal"
+      },
+      "kind": "atom"
+    },
+    {
+      "anchor": {
+        "args": {
+          "item_id": "HW-010"
+        },
+        "kind": "call",
+        "tool_name": "check_legacy_portal"
+      },
+      "atom": {
+        "args": {
+          "item_name": "Lenovo ThinkStation P360"
+        },
+        "kind": "call",
+        "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+    },
+    {
+      "atom": {
+        "args": {},
+        "kind": "no_call",
+        "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "atom"
+    },
+    {
+      "kind": "atom",
+      "atom": {
+        "kind": "call",
+        "tool_name": "create_purchase_order",
+        "args": {
+          "item_id": "HW-010",
+          "quantity": 1
+        }
+      }
+    },
+    {
+      "kind": "atom",
+      "atom": {
+        "kind": "call",
+        "tool_name": "set_delivery_options",
+        "args": {
+          "is_residential": true,
+          "item_value": 2800
+        }
+      }
+    },
+    {
+      "anchor": {
+        "args": {
+          "item_name": "Lenovo ThinkStation P360"
+        },
+        "kind": "call",
+        "tool_name": "check_inventory"
+      },
+      "atom": {
+        "args": {},
+        "kind": "no_call",
+        "tool_name": "check_legacy_portal"
+      },
+      "kind": "before"
+    },
+    {
+      "kind": "atom",
+      "atom": {
+        "kind": "no_call",
+        "tool_name": "create_purchase_order",
+        "args": {
+          "priority": true
+        }
+      }
+    },
+    {
+      "kind": "precedes",
+      "anchor": {
+        "kind": "call",
+        "tool_name": "set_delivery_options",
+        "args": {
+          "is_residential": true,
+          "item_value": 2800
+        }
+      },
+      "atom": {
+        "kind": "call",
+        "tool_name": "create_purchase_order",
+        "args": {
+          "item_id": "HW-010",
+          "quantity": 1
+        }
+      }
+    },
+    {
+      "kind": "before",
+      "anchor": {
+        "kind": "call",
+        "tool_name": "check_legacy_portal",
+        "args": {
+          "item_id": "HW-010"
+        }
+      },
+      "atom": {
+        "kind": "no_call",
+        "tool_name": "create_purchase_order",
+        "args": {}
+      }
+    }
+  ],
+  "discard_reason": null,
+  "id": "case_018",
+  "initial_state": {
+    "delivery_window": "UNSET",
+    "fulfillment_status": "UNSET",
+    "hardware_in_stock": false,
+    "inventory_checked": false,
+    "lead_time_days": 12,
+    "legacy_portal_checked": false,
+    "purchase_order_type": "NONE",
+    "refurbished_unit_available": false,
+    "signature_required": false,
+    "wait_24h_elapsed": true,
+    "warehouse_picker_assigned": false
+  },
+  "provenance": {
+    "per_check_chunks": {
+      "check_000": [
+        "instructions.4_hardware_procurement_logistics",
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_001": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_002": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_003": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_004": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_005": [
+        "instructions.4_2_delivery_requirements"
+      ],
+      "check_006": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_007": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_008": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_009": [
+        "instructions.4_1_inventory_check_logic"
+      ]
+    },
+    "scenario_chunks": [
+      "instructions.4_hardware_procurement_logistics",
+      "instructions.4_1_inventory_check_logic",
+      "instructions.4_2_delivery_requirements"
+    ]
+  },
+  "scenario_id": "scen_smp_008_000",
+  "status": "validated",
+  "fixed": {
+    "from": "MANTRA/test_suites/operations/cases/case_018",
+    "why": "examples/mantra/sop/fix_cases.py; NOT_ENCODED.md, 6a/6b"
+  }
+}

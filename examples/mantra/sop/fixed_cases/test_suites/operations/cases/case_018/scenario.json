@@ -1,0 +1,32 @@
+{
+  "created_at": "2026-05-02T00:28:26.384944+00:00",
+  "discard_reason": null,
+  "entities": [
+    "item_id=HW-010",
+    "Lenovo ThinkStation P360",
+    "Omar Bhandari",
+    "Willow Bend Cottage",
+    "Raleigh",
+    "item_name=Lenovo ThinkStation P360",
+    "item_category=workstation"
+  ],
+  "numeric_quantities": [
+    "quantity=1",
+    "item_price=2800",
+    "lead_time_days=12",
+    "legacy_available_count=0",
+    "refurbished_results_count=1",
+    "item_value_usd=2800"
+  ],
+  "refined": "refined",
+  "sample_id": "smp_008",
+  "scenario_id": "scen_smp_008_000",
+  "scenario_text": "Please get one Lenovo ThinkStation P360 for Omar Bhandari and have it delivered to his home office at Willow Bend Cottage in Raleigh. The current lead time is 12 days, and the 24-hour waiting period for refurbished options has already passed.",
+  "source_chunk_ids": [
+    "instructions.4_hardware_procurement_logistics",
+    "instructions.4_1_inventory_check_logic",
+    "instructions.4_2_delivery_requirements"
+  ],
+  "status": "active",
+  "test_case_id": "case_018"
+}

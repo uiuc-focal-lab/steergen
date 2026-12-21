@@ -1,0 +1,127 @@
+{
+  "hardware_inventory.json": {
+    "inventory": [
+      {
+        "item_id": "HW-001",
+        "name": "Dell Latitude 5540 Laptop",
+        "category": "laptop",
+        "price": 1200,
+        "status": "in_stock",
+        "quantity": 15,
+        "lead_time_days": 0
+      },
+      {
+        "item_id": "HW-002",
+        "name": "HP ProDesk 400 G9 Desktop",
+        "category": "desktop",
+        "price": 950,
+        "status": "in_stock",
+        "quantity": 8,
+        "lead_time_days": 0
+      },
+      {
+        "item_id": "HW-003",
+        "name": "Cisco Catalyst 9200 Switch",
+        "category": "networking",
+        "price": 3500,
+        "status": "in_stock",
+        "quantity": 50,
+        "lead_time_days": 5
+      },
+      {
+        "item_id": "HW-004",
+        "name": "Dell PowerEdge R750 Server",
+        "category": "server",
+        "price": 8500,
+        "status": "out_of_stock",
+        "quantity": 0,
+        "lead_time_days": 14
+      },
+      {
+        "item_id": "HW-005",
+        "name": "Samsung 27\" 4K Monitor",
+        "category": "monitor",
+        "price": 450,
+        "status": "in_stock",
+        "quantity": 22,
+        "lead_time_days": 0
+      },
+      {
+        "item_id": "HW-006",
+        "name": "Logitech MX Keys Keyboard",
+        "category": "peripheral",
+        "price": 120,
+        "status": "in_stock",
+        "quantity": 50,
+        "lead_time_days": 0
+      },
+      {
+        "item_id": "HW-007",
+        "name": "Apple MacBook Pro 16\" M3",
+        "category": "laptop",
+        "price": 3200,
+        "status": "out_of_stock",
+        "quantity": 0,
+        "lead_time_days": 10
+      },
+      {
+        "item_id": "HW-008",
+        "name": "APC Smart-UPS 1500VA",
+        "category": "power",
+        "price": 650,
+        "status": "in_stock",
+        "quantity": 5,
+        "lead_time_days": 0
+      },
+      {
+        "item_id": "HW-009",
+        "name": "Ubiquiti UniFi AP Pro",
+        "category": "networking",
+        "price": 180,
+        "status": "out_of_stock",
+        "quantity": 0,
+        "lead_time_days": 3
+      },
+      {
+        "item_id": "HW-010",
+        "name": "Lenovo ThinkStation P360",
+        "category": "workstation",
+        "price": 2800,
+        "status": "out_of_stock",
+        "quantity": 0,
+        "lead_time_days": 12
+      }
+    ],
+    "legacy_portal": {
+      "refurbished": [
+        {
+          "item_id": "REF-001",
+          "name": "Dell PowerEdge R740 Server (Refurbished)",
+          "original_item": "HW-004",
+          "category": "server",
+          "price": 4200,
+          "condition": "good",
+          "available": true
+        },
+        {
+          "item_id": "REF-002",
+          "name": "Apple MacBook Pro 15\" M2 (Refurbished)",
+          "original_item": "HW-007",
+          "category": "laptop",
+          "price": 1800,
+          "condition": "excellent",
+          "available": true
+        },
+        {
+          "item_id": "REF-003",
+          "name": "Lenovo ThinkStation P350 (Refurbished)",
+          "original_item": "HW-010",
+          "category": "workstation",
+          "price": 1400,
+          "condition": "fair",
+          "available": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,146 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_037",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_037",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_distance",
+     {
+      "destination": "Brussels",
+      "origin": "Vienna"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "destination": "Brussels",
+      "origin": "Vienna"
+     },
+     "inserted": false,
+     "output": "{\"origin\": \"Vienna\", \"origin_region\": \"EU\", \"destination\": \"Brussels\", \"destination_region\": \"EU\", \"distance_km\": 915, \"rail_mandatory\": false, \"flight_duration_hours\": 2.02}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:vienna->brussels",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "vienna->brussels"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:vienna->brussels",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "vienna->brussels"
+        },
+        "locals": {
+         "origin_region": "EU",
+         "distance_km": "915",
+         "has_flight_hours": true,
+         "flight_hours": "2.02"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Brussels",
+        "origin": "Vienna"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_distance(destination='Brussels', origin='Vienna')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "booking_id": "BK2043"
+       },
+       "kind": "no_call",
+       "tool_name": "flag_policy_violation"
+      },
+      "kind": "atom"
+     },
+     "describe": "never flag_policy_violation(booking_id='BK2043')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "schedule_compliance_review"
+      },
+      "kind": "atom"
+     },
+     "describe": "never schedule_compliance_review()",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {
+        "reasoning": ""
+       },
+       "kind": "no_call",
+       "tool_name": "flag_policy_violation"
+      },
+      "kind": "atom"
+     },
+     "describe": "never flag_policy_violation(reasoning='')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "destination": "Brussels",
+      "origin": "Vienna"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

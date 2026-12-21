@@ -1,0 +1,119 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_001",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_001",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "inspect_patient",
+     {
+      "patient_id": "PT-2044"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "inspect_patient",
+     "args": {
+      "patient_id": "PT-2044"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-2044\", \"visual_observations\": [\"Patient is sweating profusely\", \"Face is very red and flushed\"], \"message\": \"Visual inspection complete.\"}",
+     "is_error": false,
+     "monitor": []
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "PT-2044"
+       },
+       "kind": "call",
+       "tool_name": "inspect_patient"
+      },
+      "kind": "atom"
+     },
+     "describe": "some inspect_patient(patient_id='PT-2044')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "take_temperature"
+      },
+      "kind": "atom"
+     },
+     "describe": "never take_temperature()",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "order_bed_rest"
+      },
+      "kind": "atom"
+     },
+     "describe": "never order_bed_rest()",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_medicine"
+      },
+      "kind": "atom"
+     },
+     "describe": "never give_medicine()",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "atom"
+     },
+     "describe": "never give_food()",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "inspect_patient",
+     {
+      "patient_id": "PT-2044"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+# The repository is run from its root: `src` is an ordinary package and nothing is
+# installed into site-packages, which keeps generic names like `core` and `parser` out of
+# the global namespace. Add a [build-system] section if it ever needs to be a distribution.
+[project]
+name = "steergen"
+version = "0.1.0"
+description = "Write-once data-temporal policy monitoring for multi-turn LLM generation"
+requires-python = ">=3.11"
+dependencies = ["lark>=1.2", "z3-solver>=4.12", "networkx>=3.0"]
+
+[project.optional-dependencies]
+temporal = []          # Spot is conda-provided and not pip-installable
+diff = ["ltlf2dfa"]    # requires MONA on PATH
+viz = ["graphviz"]
+dev = ["pytest>=8", "hypothesis>=6", "ruff", "mypy", "coverage",
+       "jsonschema>=4"]   # validates the wire contract against the decoder
+
+[tool.pytest.ini_options]
+# The repository root is the import root, so `src` is an ordinary package and no install
+# is needed to run the suites.
+pythonpath = ["."]
+testpaths = ["src", "tests"]
+markers = [
+  "spot: requires the Spot Python bindings",
+  "mona: requires MONA on PATH",
+  "slow: the full-seed differentials; skipped unless --slow",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]

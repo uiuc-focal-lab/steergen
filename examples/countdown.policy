@@ -1,0 +1,23 @@
+// Fire needs three Steps immediately before it, and a start colour other than R.
+// Nothing forces Fire to happen, so plain extendability holds from every state; what the
+// data and the Steps decide is *whether* and *how soon* Fire can still happen — the two
+// objective questions `Eventually(Fire)` and `WithinK(Fire, k)` (plan §7).
+policy Countdown {
+  id : String
+  sort Color = { R, G, B }
+  register c : Color
+
+  event Start[↓c]()
+    well_formed true
+  eventLabel Start[↓c] matches Start when true
+
+  event Step[]()
+    well_formed true
+  eventLabel Step[] matches Step when true
+
+  event Fire[↑c]()
+    well_formed c != R
+  eventLabel Fire[↑c] matches Fire when true
+
+  formula G(Fire[↑c] implies (Y Step[] and Y Y Step[] and Y Y Y Step[]))
+}

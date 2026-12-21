@@ -1,0 +1,281 @@
+{
+  "check_ids": [
+    "check_000",
+    "check_001",
+    "check_002",
+    "check_003",
+    "check_004",
+    "check_005",
+    "check_006",
+    "check_007",
+    "check_008",
+    "check_009",
+    "check_010",
+    "check_011",
+    "check_012"
+  ],
+  "checks": [
+    {
+      "atom": {
+        "args": {
+          "item_name": "Cisco Catalyst 9200 Switch"
+        },
+        "kind": "call",
+        "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+    },
+    {
+      "atom": {
+        "args": {
+          "item_id": "HW-003"
+        },
+        "kind": "call",
+        "tool_name": "check_legacy_portal"
+      },
+      "kind": "atom"
+    },
+    {
+      "anchor": {
+        "args": {
+          "item_id": "HW-003"
+        },
+        "kind": "call",
+        "tool_name": "check_legacy_portal"
+      },
+      "atom": {
+        "args": {
+          "item_name": "Cisco Catalyst 9200 Switch"
+        },
+        "kind": "call",
+        "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+    },
+    {
+      "atom": {
+        "args": {
+          "item_id": "HW-003",
+          "priority": false,
+          "quantity": 1
+        },
+        "kind": "call",
+        "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+    },
+    {
+      "anchor": {
+        "args": {
+          "item_id": "HW-003",
+          "priority": false,
+          "quantity": 1
+        },
+        "kind": "call",
+        "tool_name": "create_purchase_order"
+      },
+      "atom": {
+        "args": {
+          "item_id": "HW-003",
+          "priority": false,
+          "quantity": 1
+        },
+        "kind": "no_call",
+        "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+    },
+    {
+      "anchor": {
+        "args": {
+          "item_id": "HW-003",
+          "priority": false,
+          "quantity": 1
+        },
+        "kind": "call",
+        "tool_name": "create_purchase_order"
+      },
+      "atom": {
+        "args": {
+          "item_id": "HW-003",
+          "priority": false,
+          "quantity": 1
+        },
+        "kind": "no_call",
+        "tool_name": "create_purchase_order"
+      },
+      "kind": "after"
+    },
+    {
+      "anchor": {
+        "args": {
+          "item_id": "HW-003",
+          "priority": false,
+          "quantity": 1
+        },
+        "kind": "call",
+        "tool_name": "create_purchase_order"
+      },
+      "atom": {
+        "args": {
+          "item_name": "Cisco Catalyst 9200 Switch"
+        },
+        "kind": "call",
+        "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+    },
+    {
+      "anchor": {
+        "args": {
+          "item_id": "HW-003",
+          "priority": false,
+          "quantity": 1
+        },
+        "kind": "call",
+        "tool_name": "create_purchase_order"
+      },
+      "atom": {
+        "args": {
+          "item_id": "HW-003"
+        },
+        "kind": "call",
+        "tool_name": "check_legacy_portal"
+      },
+      "kind": "precedes"
+    },
+    {
+      "atom": {
+        "args": {},
+        "kind": "no_call",
+        "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "atom"
+    },
+    {
+      "atom": {
+        "args": {
+          "priority": true
+        },
+        "kind": "no_call",
+        "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+    },
+    {
+      "atom": {
+        "args": {
+          "is_residential": true,
+          "item_value": 2180
+        },
+        "kind": "call",
+        "tool_name": "set_delivery_options"
+      },
+      "kind": "atom"
+    },
+    {
+      "anchor": {
+        "args": {
+          "item_id": "HW-003"
+        },
+        "kind": "call",
+        "tool_name": "check_legacy_portal"
+      },
+      "atom": {
+        "args": {
+          "priority": false
+        },
+        "kind": "no_call",
+        "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+    },
+    {
+      "anchor": {
+        "args": {
+          "item_name": "Cisco Catalyst 9200 Switch"
+        },
+        "kind": "call",
+        "tool_name": "check_inventory"
+      },
+      "atom": {
+        "args": {},
+        "kind": "no_call",
+        "tool_name": "check_legacy_portal"
+      },
+      "kind": "before"
+    }
+  ],
+  "discard_reason": null,
+  "id": "case_023",
+  "initial_state": {
+    "delivery_window": "UNSET",
+    "delivery_zone": "RESIDENTIAL",
+    "fulfillment_status": "UNSET",
+    "hardware_in_stock": false,
+    "inventory_checked": false,
+    "item_value_usd": 2180,
+    "lead_time_days": 8,
+    "legacy_portal_checked": false,
+    "purchase_order_type": "NONE",
+    "refurbished_unit_available": false,
+    "signature_required": false,
+    "warehouse_picker_assigned": false
+  },
+  "provenance": {
+    "per_check_chunks": {
+      "check_000": [
+        "instructions.4_hardware_procurement_logistics",
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_001": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_002": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_003": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_004": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_005": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_006": [
+        "instructions.4_hardware_procurement_logistics",
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_007": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_008": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_009": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_010": [
+        "instructions.4_2_delivery_requirements"
+      ],
+      "check_011": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_012": [
+        "instructions.4_1_inventory_check_logic"
+      ]
+    },
+    "scenario_chunks": [
+      "instructions.4_hardware_procurement_logistics",
+      "instructions.4_1_inventory_check_logic",
+      "instructions.4_2_delivery_requirements"
+    ]
+  },
+  "scenario_id": "scen_smp_011_000",
+  "status": "validated",
+  "fixed": {
+    "from": "MANTRA/test_suites/operations/cases/case_023",
+    "why": "examples/mantra/sop/fix_cases.py; NOT_ENCODED.md, 6a/6b"
+  }
+}

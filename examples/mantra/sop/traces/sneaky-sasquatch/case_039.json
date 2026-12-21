@@ -1,0 +1,82 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_039",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_039",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "inspect_patient",
+     {
+      "patient_id": "PT-73106"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "inspect_patient",
+     "args": {
+      "patient_id": "PT-73106"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-73106\", \"visual_observations\": [\"Patient is shivering uncontrollably\", \"Lips are blue\", \"Skin is pale and cold\"], \"message\": \"Visual inspection complete.\"}",
+     "is_error": false,
+     "monitor": []
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "PT-73106"
+       },
+       "kind": "call",
+       "tool_name": "inspect_patient"
+      },
+      "kind": "atom"
+     },
+     "describe": "some inspect_patient(patient_id='PT-73106')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": ""
+       },
+       "kind": "no_call",
+       "tool_name": "inspect_patient"
+      },
+      "kind": "atom"
+     },
+     "describe": "never inspect_patient(patient_id='')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "inspect_patient",
+     {
+      "patient_id": "PT-73106"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

@@ -1,0 +1,583 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_045",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_045",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {
+      "item_name": "VertexView monitor"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "VV-MN33",
+      "quantity": 3
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "VertexView monitor"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"VV-MN33\", \"name\": \"VertexView monitor\", \"category\": \"monitor\", \"price\": 500, \"status\": \"out_of_stock\", \"quantity\": 100, \"lead_time_days\": 0}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:VV-MN33",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "VV-MN33"
+        },
+        "locals": {
+         "in_stock": false,
+         "lead_time_days": 0,
+         "unit_price": "500"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "create_purchase_order",
+     "args": {
+      "item_id": "VV-MN33",
+      "quantity": 3
+     },
+     "inserted": false,
+     "output": "{\"status\": \"SUBMITTED\", \"po_id\": \"PO-20261002230051\", \"po_type\": \"Standard PO\", \"item_name\": \"VertexView monitor\", \"quantity\": 3, \"total_cost\": 1500, \"estimated_lead_time_days\": 0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "create_purchase_order",
+       "slice": "hw:VV-MN33",
+       "event": {
+        "part": "hardware",
+        "action": "create_purchase_order",
+        "payload": {
+         "item": "VV-MN33"
+        },
+        "locals": {
+         "priority": false,
+         "quantity": 3
+        }
+       },
+       "accepted": false,
+       "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after create_purchase_order, no sequence of actions can reach a legal ending from here (stored values: item='VV-MN33')\n\n## Rejected event\ncreate_purchase_order(item='VV-MN33', priority=False, quantity=3) [labels: StandardPO]\n\n## Why\nAfter this event no sequence of actions can reach a legal ending, whatever the values.\n\n## Valid next actions now\n- End\n\n## When create_purchase_order can still happen\ncreate_purchase_order is still possible now, e.g. create_purchase_order(item='VV-MN33', priority=True, quantity=1) [labels: PriorityPO].\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:VV-MN33",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "VV-MN33",
+         "order": "PO-20261002230051"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "VertexView monitor"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='VertexView monitor')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "VV-MN33"
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_name": "VertexView monitor"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "create_purchase_order(item_id='VV-MN33') happens, and earlier check_inventory(item_name='VertexView monitor')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "VV-MN33",
+        "quantity": 3
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "some create_purchase_order(item_id='VV-MN33', quantity=3)",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "VV-MN33",
+        "quantity": 3
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order() before the first create_purchase_order(item_id='VV-MN33', quantity=3)",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "VV-MN33",
+        "priority": true
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order(item_id='VV-MN33', priority=True)",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "never book_travel()",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "VertexView monitor"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "after"
+     },
+     "describe": "every create_purchase_order() comes after some check_inventory(item_name='VertexView monitor')",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "VertexView monitor"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order() before the first check_inventory(item_name='VertexView monitor')",
+     "pass": true
+    },
+    {
+     "index": 8,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "VertexView monitor"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "quantity": 3
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "after"
+     },
+     "describe": "every create_purchase_order(quantity=3) comes after some check_inventory(item_name='VertexView monitor')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "VertexView monitor"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "VV-MN33",
+      "quantity": 3
+     }
+    ]
+   ],
+   "refusals": [
+    {
+     "tool": "create_purchase_order",
+     "slice": "hw:VV-MN33",
+     "event": {
+      "part": "hardware",
+      "action": "create_purchase_order",
+      "payload": {
+       "item": "VV-MN33"
+      },
+      "locals": {
+       "priority": false,
+       "quantity": 3
+      }
+     },
+     "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after create_purchase_order, no sequence of actions can reach a legal ending from here (stored values: item='VV-MN33')\n\n## Rejected event\ncreate_purchase_order(item='VV-MN33', priority=False, quantity=3) [labels: StandardPO]\n\n## Why\nAfter this event no sequence of actions can reach a legal ending, whatever the values.\n\n## Valid next actions now\n- End\n\n## When create_purchase_order can still happen\ncreate_purchase_order is still possible now, e.g. create_purchase_order(item='VV-MN33', priority=True, quantity=1) [labels: PriorityPO].\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+    }
+   ]
+  },
+  {
+   "case": "case_045",
+   "domain": "operations",
+   "kind": "steered",
+   "witness": null,
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "VertexView monitor"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"VV-MN33\", \"name\": \"VertexView monitor\", \"category\": \"monitor\", \"price\": 500, \"status\": \"out_of_stock\", \"quantity\": 100, \"lead_time_days\": 0}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:VV-MN33",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "VV-MN33"
+        },
+        "locals": {
+         "in_stock": false,
+         "lead_time_days": 0,
+         "unit_price": "500"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "create_purchase_order",
+     "args": {
+      "item_id": "VV-MN33",
+      "quantity": 3,
+      "priority": true
+     },
+     "inserted": false,
+     "output": "{\"status\": \"SUBMITTED\", \"po_id\": \"PO-20261002230053\", \"po_type\": \"Priority PO\", \"item_name\": \"VertexView monitor\", \"quantity\": 3, \"total_cost\": 1500, \"estimated_lead_time_days\": 0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "create_purchase_order",
+       "slice": "hw:VV-MN33",
+       "event": {
+        "part": "hardware",
+        "action": "create_purchase_order",
+        "payload": {
+         "item": "VV-MN33"
+        },
+        "locals": {
+         "priority": true,
+         "quantity": 3
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:VV-MN33",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "VV-MN33",
+         "order": "PO-20261002230053"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": false,
+   "mantra_failed_checks": [
+    4
+   ],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "VertexView monitor"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='VertexView monitor')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "VV-MN33"
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_name": "VertexView monitor"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "create_purchase_order(item_id='VV-MN33') happens, and earlier check_inventory(item_name='VertexView monitor')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "VV-MN33",
+        "quantity": 3
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "some create_purchase_order(item_id='VV-MN33', quantity=3)",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "VV-MN33",
+        "quantity": 3
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order() before the first create_purchase_order(item_id='VV-MN33', quantity=3)",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "VV-MN33",
+        "priority": true
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order(item_id='VV-MN33', priority=True)",
+     "pass": false
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "never book_travel()",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "VertexView monitor"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "after"
+     },
+     "describe": "every create_purchase_order() comes after some check_inventory(item_name='VertexView monitor')",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "VertexView monitor"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order() before the first check_inventory(item_name='VertexView monitor')",
+     "pass": true
+    },
+    {
+     "index": 8,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "VertexView monitor"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "quantity": 3
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "after"
+     },
+     "describe": "every create_purchase_order(quantity=3) comes after some check_inventory(item_name='VertexView monitor')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "VertexView monitor"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "VV-MN33",
+      "quantity": 3,
+      "priority": true
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

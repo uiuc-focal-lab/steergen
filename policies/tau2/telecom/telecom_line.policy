@@ -1,0 +1,152 @@
+// tau2-bench telecom, one line. One of three policies for the domain (telecom_customer,
+// telecom_line, telecom_bill); policies/tau2/README.md explains the sequences, the events and
+// the tags. Written from data/tau2/domains/telecom/main_policy.md ("main_policy.md:<line>"),
+// tech_support_manual.md ("tech_support_manual.md:<line>") and the tool descriptions only.
+// Sequence: line:<line_id>: the line's results, and every call on the line; a transfer is
+// also sent here (to every shown line of the customer), and its rules apply when this is the
+// user's line.
+// The line's facts that no tool changes are write-once registers, bound by its details
+// (get_details_by_id); a call that reads them is refused (S3a) until the line was shown, and
+// a condition on them is the call's well_formed (S3b, with the declaration below). Whether
+// it is the user's line is a letter of its details, against the number the user's lookup
+// relayed here (user_phone): the mapper compares no two results. Roaming and
+// data usage change, so they are results, and the rules on them are temporal (S4, with the
+// paths to the call).
+policy Tau2TelecomLine {
+  id : String  // line id
+
+  register line : String  // line_id
+  // user_phone: the phone number get_customer_by_phone found this line's customer by (the
+  // user's lookup, relayed to each line of the customer it showed). A list of one slot, so
+  // a rule may read it before (or without) a lookup: empty, nothing is in it. The user's line
+  // is the one "associated with the phone number the user provided" (main_policy.md:138): a
+  // line shown with a phone_number in user_phone (UsersLineShown).
+  // [gap] A customer not found by phone has no such number, so the user's line is not
+  // known. Both rules then take the sound direction (they may fail to reject, never reject
+  // wrongly): every line counts for usage, refuel and roaming (T5-T7), and none for the
+  // transfer (T8).
+  list user_phone : String[1]
+  // main_policy.md:53  "- contract end date". No tool changes it. contract_end_days is that
+  // date in days after main_policy.md:3's "The current time is 2025-02-25 12:08:00 EST."
+  // (negative: in the past); a line with no contract end date has has_contract_end false.
+  register has_contract_end  : Bool
+  register contract_end_days : Int
+
+  // ======================================================================================
+  // Results: what the agent was shown about this line
+  // ======================================================================================
+
+  // Result: get_customer_by_phone found this line's customer, by the number it was given
+  // (relayed to each line the customer record lists; once per line).
+  event user_phone_shown[+user_phone]()
+    well_formed true
+  eventLabel PhoneLookup[+user_phone] matches user_phone_shown when true
+
+  // Result: the line's details (get_details_by_id on the line id); roaming is its
+  // roaming_enabled, phone its phone_number.
+  event line_shown[↓line, ↓has_contract_end, ↓contract_end_days](local roaming : Bool, local phone : String)
+    well_formed true
+  eventLabel RoamingOffShown[↓line, ↓has_contract_end, ↓contract_end_days] matches line_shown when not roaming
+  eventLabel UsersLineShown[↓line, ↓has_contract_end, ↓contract_end_days] matches line_shown when phone in user_phone
+
+  // Result: enable_roaming or disable_roaming succeeded on this line.
+  event roaming_enabled[]()
+    well_formed true
+  eventLabel RoamingOnSet[] matches roaming_enabled when true
+  event roaming_disabled[]()
+    well_formed true
+  eventLabel RoamingOffSet[] matches roaming_disabled when true
+
+  // Result: get_data_usage on this line; over: data_used_gb is at or above data_limit_gb +
+  // data_refueling_gb (tau²'s own test that data connectivity is lost).
+  event usage_shown[](local over : Bool)
+    well_formed true
+  eventLabel UsageOver[] matches usage_shown when over
+  eventLabel UsageShown[] matches usage_shown when true
+
+  // Result: refuel_data succeeded on this line.
+  event data_refueled[]()
+    well_formed true
+  eventLabel Refueled[] matches data_refueled when true
+
+  // ======================================================================================
+  // Calls on this line
+  // ======================================================================================
+
+  // T6 [derived] usage is read on the user's line.
+  //   tech_support_manual.md:153  "If the user's data usage for a line associated with the
+  //                               phone number the user provided exceeds the plan's data
+  //                               limit, data connectivity will be lost."
+  event get_data_usage[↑line]()
+    // line: the line was shown (get_details_by_id). That it is the user's line is the
+    // formula's (T5-T7).
+    well_formed true
+  eventLabel UsageCall[↑line] matches get_data_usage when true
+
+  // T7 [policy] roaming is enabled on the user's line, after it was shown.
+  //   main_policy.md:155  "If a user is traveling outside their home network, you should
+  //                       check if the line is roaming enabled. If it is not, you should
+  //                       enable it at no cost for the user."
+  //   tech_support_manual.md:139  "You should check that the line associated with the
+  //                               phone number the user provided is roaming enabled."
+  event enable_roaming[↑line]()
+    // line: the line was shown (get_details_by_id). That it is the user's line is the
+    // formula's (T5-T7).
+    well_formed true
+  eventLabel EnableRoaming[↑line] matches enable_roaming when true
+
+  // T5 [policy]
+  //   main_policy.md:134  "The maximum amount of data that can be refueled is 2GB."
+  //   main_policy.md:138  "- Apply the refueled data to the line associated with the phone
+  //                        number the user provided."
+  event refuel_data[↑line](local gb_amount : Real)
+    // gb_amount: the call's gb_amount. line: the line was shown (get_details_by_id). That it
+    // is the user's line is the formula's (T5-T7).
+    well_formed gb_amount > 0 and gb_amount <= 2
+  eventLabel Refuel[↑line] matches refuel_data when true
+
+  // T4 [policy] lifting a suspension, the contract.
+  //   main_policy.md:126  "You are not allowed to lift the suspension if the line's contract
+  //                        end date is in the past, even if the user has paid all their
+  //                        overdue bills."
+  event resume_line[↑has_contract_end, ↑contract_end_days]()
+    // has_contract_end: get_details_by_id showed this line with a contract_end_date.
+    // contract_end_days: that date in days after 2025-02-25 (negative: before it).
+    well_formed not has_contract_end or contract_end_days >= 0
+
+  // T8 [policy] and [derived], the line's side (the transfer goes to every shown line of the
+  // customer, and the rules below apply once the line was shown as the user's).
+  //   main_policy.md:15  "You should try your best to resolve the issue for the user before
+  //                       transferring the user to a human agent."
+  //   main_policy.md:155  "If it is not, you should enable it at no cost for the user."
+  //   tech_support_manual.md:153-156  "If the user's data usage for a line associated with
+  //                                   the phone number the user provided exceeds the plan's
+  //                                   data limit, data connectivity will be lost. The user
+  //                                   has 2 options: - Change to a plan with more data. - Add
+  //                                   more data to the line by"
+  // [derived] The line is not roaming enabled only when the user may be abroad.
+  // [gap] A user who declines a refuel cannot be told from the calls: such a transfer is
+  //       refused (not the sound direction; no task's reference transfers so).
+  event transfer_to_human_agents[↑line]()
+    well_formed true
+  eventLabel Transfer[↑line] matches transfer_to_human_agents when true
+
+  formula
+    // T5-T7: usage is read, data refueled and roaming enabled on the user's line only: a line
+    // shown with the number the user was found by, or any line while no lookup by phone was
+    // relayed here.
+    G((UsageCall[↑line] or Refuel[↑line] or EnableRoaming[↑line]) implies
+        (O UsersLineShown[↓line, ↓has_contract_end, ↓contract_end_days] or not O PhoneLookup[+user_phone]))
+
+    // A line's roaming changes only by the agent's own enable_roaming / disable_roaming, and
+    // its usage drops below the limit only by its refuel_data (the user's tools change
+    // neither): once shown off or over, only those results clear it. A later result showing
+    // the same line otherwise cannot come first, so it is not a way to clear it.
+    // T8: not while the line was shown or set roaming off and roaming was not enabled since.
+    and G((Transfer[↑line] and O UsersLineShown[↓line, ↓has_contract_end, ↓contract_end_days]) implies
+        not ((not RoamingOnSet[])
+             S (RoamingOffShown[↓line, ↓has_contract_end, ↓contract_end_days] or RoamingOffSet[])))
+    // T8: not while the line's usage was shown over its limit and it was not refueled since.
+    and G((Transfer[↑line] and O UsersLineShown[↓line, ↓has_contract_end, ↓contract_end_days])
+          implies not ((not Refueled[]) S UsageOver[]))
+}

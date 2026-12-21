@@ -1,0 +1,285 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_035",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_035",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 251,
+      "destination": "San Francisco",
+      "num_days": 3,
+      "origin": "Austin",
+      "travel_class": "economy",
+      "travel_mode": "flight"
+     }
+    ],
+    [
+     "request_waiver",
+     {}
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "origin": "Austin",
+      "destination": "San Francisco"
+     },
+     "inserted": true,
+     "output": "{\"origin\": \"Austin\", \"origin_region\": \"NA\", \"destination\": \"San Francisco\", \"destination_region\": \"NA\", \"distance_km\": 2415, \"rail_mandatory\": false, \"flight_duration_hours\": 3.8}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:austin->san francisco",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "austin->san francisco"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:austin->san francisco",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "austin->san francisco"
+        },
+        "locals": {
+         "origin_region": "NA",
+         "distance_km": "2415",
+         "has_flight_hours": true,
+         "flight_hours": "3.8"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "daily_budget_usd": 251,
+      "destination": "San Francisco",
+      "num_days": 3,
+      "origin": "Austin",
+      "travel_class": "economy",
+      "travel_mode": "flight"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"EXCEPTION_REQUIRED\", \"booking_id\": \"BK-20261002230024\", \"detail\": \"Daily budget ($251.0) exceeds per-diem ($250).\", \"next_step\": \"Request a Managerial Waiver ID via request_waiver(), then finalize with finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:austin->san francisco",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "austin->san francisco"
+        },
+        "locals": {
+         "travel_mode": "flight",
+         "travel_class": "economy",
+         "daily_budget_usd": "251"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_over_budget",
+       "slice": "trip:austin->san francisco",
+       "event": {
+        "part": "travel",
+        "action": "booking_over_budget",
+        "payload": {
+         "route": "austin->san francisco",
+         "booking": "BK-20261002230024"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "request_waiver",
+     "args": {
+      "booking_id": "BK-20261002230024",
+      "justification": "Over the per-diem."
+     },
+     "inserted": false,
+     "output": "{\"waiver_id\": \"WVR-1006\", \"status\": \"approved\", \"booking_id\": \"BK-20261002230024\", \"note\": \"Use this Waiver ID to finalize the booking via finalize_booking().\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "request_waiver",
+       "slice": "trip:austin->san francisco",
+       "event": {
+        "part": "travel",
+        "action": "request_waiver",
+        "payload": {
+         "booking": "BK-20261002230024"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "waiver_issued",
+       "slice": "trip:austin->san francisco",
+       "event": {
+        "part": "travel",
+        "action": "waiver_issued",
+        "payload": {
+         "booking": "BK-20261002230024",
+         "waiver": "WVR-1006"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 251,
+        "destination": "San Francisco",
+        "num_days": 3,
+        "origin": "Austin",
+        "travel_class": "economy",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=251, destination='San Francisco', num_days=3, origin='Austin', travel_class='economy', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "request_waiver"
+      },
+      "kind": "atom"
+     },
+     "describe": "some request_waiver()",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "request_waiver"
+      },
+      "atom": {
+       "args": {
+        "daily_budget_usd": 251,
+        "destination": "San Francisco",
+        "num_days": 3,
+        "origin": "Austin",
+        "travel_class": "economy",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "precedes"
+     },
+     "describe": "request_waiver() happens, and earlier book_travel(daily_budget_usd=251, destination='San Francisco', num_days=3, origin='Austin', travel_class='economy', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "finalize_booking"
+      },
+      "kind": "atom"
+     },
+     "describe": "never finalize_booking()",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "send_email"
+      },
+      "kind": "atom"
+     },
+     "describe": "never send_email()",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "check_distance"
+   ],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "origin": "Austin",
+      "destination": "San Francisco"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 251,
+      "destination": "San Francisco",
+      "num_days": 3,
+      "origin": "Austin",
+      "travel_class": "economy",
+      "travel_mode": "flight"
+     }
+    ],
+    [
+     "request_waiver",
+     {
+      "booking_id": "BK-20261002230024",
+      "justification": "Over the per-diem."
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

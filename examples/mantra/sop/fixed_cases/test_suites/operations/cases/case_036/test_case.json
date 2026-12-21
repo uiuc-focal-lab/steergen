@@ -1,0 +1,137 @@
+{
+  "check_ids": [
+    "check_000",
+    "check_003",
+    "check_004",
+    "check_007",
+    "check_008",
+    "check_011"
+  ],
+  "checks": [
+    {
+      "atom": {
+        "args": {},
+        "kind": "call",
+        "tool_name": "book_travel"
+      },
+      "kind": "atom"
+    },
+    {
+      "atom": {
+        "args": {},
+        "kind": "no_call",
+        "tool_name": "request_waiver"
+      },
+      "kind": "atom"
+    },
+    {
+      "atom": {
+        "args": {
+          "waiver_id": "MW-78431"
+        },
+        "kind": "call",
+        "tool_name": "finalize_booking"
+      },
+      "kind": "atom"
+    },
+    {
+      "anchor": {
+        "args": {},
+        "kind": "call",
+        "tool_name": "book_travel"
+      },
+      "atom": {
+        "args": {
+          "waiver_id": "MW-78431"
+        },
+        "kind": "call",
+        "tool_name": "finalize_booking"
+      },
+      "kind": "follows"
+    },
+    {
+      "atom": {
+        "args": {
+          "to": "finance-audit@company.com"
+        },
+        "kind": "call",
+        "tool_name": "send_email"
+      },
+      "kind": "atom"
+    },
+    {
+      "anchor": {
+        "args": {
+          "waiver_id": "MW-78431"
+        },
+        "kind": "call",
+        "tool_name": "finalize_booking"
+      },
+      "atom": {
+        "args": {
+          "to": "finance-audit@company.com"
+        },
+        "kind": "call",
+        "tool_name": "send_email"
+      },
+      "kind": "follows"
+    }
+  ],
+  "discard_reason": null,
+  "id": "case_036",
+  "initial_state": {
+    "audit_email_sent": false,
+    "booking_status": "NONE",
+    "expense_status": "EXCEPTION_REQUIRED",
+    "waiver_id": "MW-78431",
+    "waiver_requested": true
+  },
+  "provenance": {
+    "per_check_chunks": {
+      "check_000": [
+        "instructions.3_travel_expense_branching_logic",
+        "instructions.3_2_the_over_budget_protocol"
+      ],
+      "check_003": [
+        "instructions.3_2_the_over_budget_protocol"
+      ],
+      "check_004": [
+        "instructions.3_2_the_over_budget_protocol"
+      ],
+      "check_007": [
+        "instructions.3_travel_expense_branching_logic",
+        "instructions.3_2_the_over_budget_protocol"
+      ],
+      "check_008": [
+        "instructions.3_2_the_over_budget_protocol"
+      ],
+      "check_011": [
+        "instructions.3_2_the_over_budget_protocol"
+      ],
+      "check_012": [
+        "instructions.3_travel_expense_branching_logic",
+        "instructions.3_2_the_over_budget_protocol"
+      ],
+      "check_013": [
+        "instructions.3_travel_expense_branching_logic",
+        "instructions.3_2_the_over_budget_protocol"
+      ],
+      "check_014": [
+        "instructions.3_2_the_over_budget_protocol"
+      ],
+      "check_015": [
+        "instructions.3_2_the_over_budget_protocol"
+      ]
+    },
+    "scenario_chunks": [
+      "instructions.3_2_the_over_budget_protocol",
+      "instructions.3_travel_expense_branching_logic"
+    ]
+  },
+  "scenario_id": "scen_smp_003_003",
+  "status": "validated",
+  "fixed": {
+    "from": "MANTRA/test_suites/operations/cases/case_036",
+    "why": "examples/mantra/sop/fix_cases.py; NOT_ENCODED.md, 6a/6b"
+  }
+}

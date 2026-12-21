@@ -1,0 +1,278 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_012",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_012",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 250,
+      "destination": "Chicago",
+      "num_days": 3,
+      "origin": "Toronto",
+      "travel_mode": "flight"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "origin": "Toronto",
+      "destination": "Chicago"
+     },
+     "inserted": true,
+     "output": "{\"origin\": \"Toronto\", \"origin_region\": \"NA\", \"destination\": \"Chicago\", \"destination_region\": \"NA\", \"distance_km\": 700, \"rail_mandatory\": false, \"flight_duration_hours\": 1.5}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:toronto->chicago",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "toronto->chicago"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:toronto->chicago",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "toronto->chicago"
+        },
+        "locals": {
+         "origin_region": "NA",
+         "distance_km": "700",
+         "has_flight_hours": true,
+         "flight_hours": "1.5"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "daily_budget_usd": 250,
+      "destination": "Chicago",
+      "num_days": 3,
+      "origin": "Toronto",
+      "travel_mode": "flight"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIRMED\", \"booking_id\": \"BK-20261002225919\", \"summary\": \"Flight from Toronto to Chicago, economy class, 3 day(s) at $250.0/day.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:toronto->chicago",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "toronto->chicago"
+        },
+        "locals": {
+         "travel_mode": "flight",
+         "travel_class": "economy",
+         "daily_budget_usd": "250"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_confirmed",
+       "slice": "trip:toronto->chicago",
+       "event": {
+        "part": "travel",
+        "action": "booking_confirmed",
+        "payload": {
+         "route": "toronto->chicago"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "destination": "Chicago",
+        "origin": "Toronto",
+        "travel_class": "business",
+        "travel_mode": "flight"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "never book_travel(destination='Chicago', origin='Toronto', travel_class='business', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 250,
+        "destination": "Chicago",
+        "num_days": 3,
+        "origin": "Toronto",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=250, destination='Chicago', num_days=3, origin='Toronto', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 250,
+        "destination": "Chicago",
+        "num_days": 3,
+        "origin": "Toronto",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "daily_budget_usd": 250,
+        "destination": "Chicago",
+        "num_days": 3,
+        "origin": "Toronto",
+        "travel_mode": "flight"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "before"
+     },
+     "describe": "no book_travel(daily_budget_usd=250, destination='Chicago', num_days=3, origin='Toronto', travel_mode='flight') before the first book_travel(daily_budget_usd=250, destination='Chicago', num_days=3, origin='Toronto', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 250,
+        "destination": "Chicago",
+        "num_days": 3,
+        "origin": "Toronto",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "daily_budget_usd": 250,
+        "destination": "Chicago",
+        "num_days": 3,
+        "origin": "Toronto",
+        "travel_mode": "flight"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "after"
+     },
+     "describe": "no book_travel(daily_budget_usd=250, destination='Chicago', num_days=3, origin='Toronto', travel_mode='flight') after the first book_travel(daily_budget_usd=250, destination='Chicago', num_days=3, origin='Toronto', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "send_email"
+      },
+      "kind": "atom"
+     },
+     "describe": "never send_email()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "destination": "Chicago",
+        "origin": "Toronto"
+       },
+       "kind": "call",
+       "tool_name": "check_distance"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "before"
+     },
+     "describe": "no book_travel() before the first check_distance(destination='Chicago', origin='Toronto')",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "check_distance"
+   ],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "origin": "Toronto",
+      "destination": "Chicago"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 250,
+      "destination": "Chicago",
+      "num_days": 3,
+      "origin": "Toronto",
+      "travel_mode": "flight"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

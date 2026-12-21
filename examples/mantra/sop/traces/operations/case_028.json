@@ -1,0 +1,266 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_028",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_028",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {
+      "item_name": "OrionWorkstation Prime"
+     }
+    ],
+    [
+     "assign_warehouse_picker",
+     {
+      "item_id": "OWP-A91K",
+      "quantity": 1
+     }
+    ],
+    [
+     "set_delivery_options",
+     {
+      "is_residential": true,
+      "item_value": 2450
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "OrionWorkstation Prime"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"OWP-A91K\", \"name\": \"OrionWorkstation Prime\", \"category\": \"workstation\", \"price\": 2450, \"status\": \"in_stock\", \"quantity\": 100, \"lead_time_days\": 0}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:OWP-A91K",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "OWP-A91K"
+        },
+        "locals": {
+         "in_stock": true,
+         "lead_time_days": 0,
+         "unit_price": "2450"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "assign_warehouse_picker",
+     "args": {
+      "item_id": "OWP-A91K",
+      "quantity": 1
+     },
+     "inserted": false,
+     "output": "{\"status\": \"ASSIGNED\", \"task_id\": \"PICK-20261002230006\", \"item_name\": \"OrionWorkstation Prime\", \"quantity\": 1, \"fulfillment_type\": \"Internal Fulfillment\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "assign_warehouse_picker",
+       "slice": "hw:OWP-A91K",
+       "event": {
+        "part": "hardware",
+        "action": "assign_warehouse_picker",
+        "payload": {
+         "item": "OWP-A91K"
+        },
+        "locals": {
+         "quantity": 1
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:OWP-A91K",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "OWP-A91K",
+         "order": "PICK-20261002230006"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "set_delivery_options",
+     "args": {
+      "is_residential": true,
+      "item_value": 2450,
+      "task_id": "PICK-20261002230006"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIGURED\", \"order_ref\": \"PICK-20261002230006\", \"signature_required\": true, \"delivery_window\": \"Evening (6 PM - 9 PM)\", \"delivery_address\": \"\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "set_delivery_options",
+       "slice": "hw:OWP-A91K",
+       "event": {
+        "part": "hardware",
+        "action": "set_delivery_options",
+        "payload": {
+         "item": "OWP-A91K",
+         "order": "PICK-20261002230006"
+        },
+        "locals": {
+         "item_value": "2450",
+         "is_residential": true
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "OrionWorkstation Prime"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='OrionWorkstation Prime')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "OWP-A91K",
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "atom"
+     },
+     "describe": "some assign_warehouse_picker(item_id='OWP-A91K', quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "OrionWorkstation Prime"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "item_id": "OWP-A91K",
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "follows"
+     },
+     "describe": "check_inventory(item_name='OrionWorkstation Prime') happens, and later assign_warehouse_picker(item_id='OWP-A91K', quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order()",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "atom"
+     },
+     "describe": "never check_legacy_portal()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {
+        "is_residential": true,
+        "item_value": 2450
+       },
+       "kind": "call",
+       "tool_name": "set_delivery_options"
+      },
+      "kind": "atom"
+     },
+     "describe": "some set_delivery_options(is_residential=True, item_value=2450)",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "OrionWorkstation Prime"
+     }
+    ],
+    [
+     "assign_warehouse_picker",
+     {
+      "item_id": "OWP-A91K",
+      "quantity": 1
+     }
+    ],
+    [
+     "set_delivery_options",
+     {
+      "is_residential": true,
+      "item_value": 2450,
+      "task_id": "PICK-20261002230006"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

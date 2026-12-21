@@ -1,0 +1,249 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_040",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_040",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {
+      "item_name": "ApexColor M550"
+     }
+    ],
+    [
+     "assign_warehouse_picker",
+     {
+      "item_id": "PRM550D",
+      "quantity": 1
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "ApexColor M550"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"PRM550D\", \"name\": \"ApexColor M550\", \"category\": \"peripheral\", \"price\": 2000, \"status\": \"in_stock\", \"quantity\": 100, \"lead_time_days\": 0}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:PRM550D",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "PRM550D"
+        },
+        "locals": {
+         "in_stock": true,
+         "lead_time_days": 0,
+         "unit_price": "2000"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "assign_warehouse_picker",
+     "args": {
+      "item_id": "PRM550D",
+      "quantity": 1
+     },
+     "inserted": false,
+     "output": "{\"status\": \"ASSIGNED\", \"task_id\": \"PICK-20261002230039\", \"item_name\": \"ApexColor M550\", \"quantity\": 1, \"fulfillment_type\": \"Internal Fulfillment\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "assign_warehouse_picker",
+       "slice": "hw:PRM550D",
+       "event": {
+        "part": "hardware",
+        "action": "assign_warehouse_picker",
+        "payload": {
+         "item": "PRM550D"
+        },
+        "locals": {
+         "quantity": 1
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:PRM550D",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "PRM550D",
+         "order": "PICK-20261002230039"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "ApexColor M550"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='ApexColor M550')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "PRM550D",
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "atom"
+     },
+     "describe": "some assign_warehouse_picker(item_id='PRM550D', quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "PRM550D",
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "atom": {
+       "args": {
+        "item_id": "PRM550D",
+        "quantity": 1
+       },
+       "kind": "no_call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "before"
+     },
+     "describe": "no assign_warehouse_picker(item_id='PRM550D', quantity=1) before the first assign_warehouse_picker(item_id='PRM550D', quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "ApexColor M550"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "item_id": "PRM550D",
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "follows"
+     },
+     "describe": "check_inventory(item_name='ApexColor M550') happens, and later assign_warehouse_picker(item_id='PRM550D', quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "atom"
+     },
+     "describe": "never check_legacy_portal()",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "ApexColor M550"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "before"
+     },
+     "describe": "no assign_warehouse_picker() before the first check_inventory(item_name='ApexColor M550')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "ApexColor M550"
+     }
+    ],
+    [
+     "assign_warehouse_picker",
+     {
+      "item_id": "PRM550D",
+      "quantity": 1
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

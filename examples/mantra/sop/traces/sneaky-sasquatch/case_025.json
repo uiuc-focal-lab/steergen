@@ -1,0 +1,98 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_025",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_025",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {}
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {},
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"item_type\": \"all\", \"foods\": [{\"name\": \"Broccoli\", \"nutrients\": [\"Iron\"], \"category\": \"vegetable\"}, {\"name\": \"Cabbage\", \"nutrients\": [\"Iron\"], \"category\": \"vegetable\"}, {\"name\": \"Fish\", \"nutrients\": [\"Iron\"], \"category\": \"protein\"}, {\"name\": \"Steak\", \"nutrients\": [\"Iron\"], \"category\": \"protein\"}, {\"name\": \"Milk\", \"nutrients\": [\"Magnesium\", \"Zinc\"], \"category\": \"dairy\"}, {\"name\": \"Relish\", \"nutrients\": [\"Magnesium\"], \"category\": \"condiment\"}, {\"name\": \"Cheese\", \"nutrients\": [\"Magnesium\"], \"category\": \"dairy\"}, {\"name\": \"Banana\", \"nutrients\": [\"Potassium\", \"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Corn\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Eggplant\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Soy Sauce\", \"nutrients\": [\"Glucose\"], \"category\": \"condiment\"}, {\"name\": \"Onion\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Yogurt\", \"nutrients\": [\"Glucose\"], \"category\": \"dairy\"}, {\"name\": \"Cake\", \"nutrients\": [\"Glucose\"], \"category\": \"dessert\"}, {\"name\": \"Soda\", \"nutrients\": [\"Glucose\"], \"category\": \"beverage\"}, {\"name\": \"Pizza\", \"nutrients\": [\"Sodium\"], \"category\": \"prepared\"}, {\"name\": \"Chicken Nuggets\", \"nutrients\": [\"Phosphorus\"], \"category\": \"protein\"}, {\"name\": \"Olives\", \"nutrients\": [\"Vitamin A\"], \"category\": \"vegetable\"}, {\"name\": \"Beef Jerky\", \"nutrients\": [\"Vitamin B2\"], \"category\": \"protein\"}, {\"name\": \"Orange Juice\", \"nutrients\": [\"Vitamin B2\"], \"category\": \"beverage\"}, {\"name\": \"Pickles\", \"nutrients\": [\"Vitamin B9\"], \"category\": \"vegetable\"}, {\"name\": \"Sausages\", \"nutrients\": [\"Vitamin B12\"], \"category\": \"protein\"}, {\"name\": \"Orange\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Lemon\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Peach\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Green Pepper\", \"nutrients\": [\"Vitamin C\"], \"category\": \"vegetable\"}, {\"name\": \"Canned Ham\", \"nutrients\": [\"Vitamin D\"], \"category\": \"protein\"}, {\"name\": \"Canned Sardines\", \"nutrients\": [\"Vitamin D\"], \"category\": \"protein\"}, {\"name\": \"Frozen Pizza\", \"nutrients\": [\"Vitamin K\"], \"category\": \"prepared\"}, {\"name\": \"Spicy Pepper\", \"nutrients\": [\"Vitamin K\", \"Vitamin E\"], \"category\": \"vegetable\"}, {\"name\": \"Avocado\", \"nutrients\": [\"Vitamin K\"], \"category\": \"fruit\"}, {\"name\": \"Chili\", \"nutrients\": [\"Vitamin E\"], \"category\": \"prepared\"}, {\"name\": \"Cookies\", \"nutrients\": [\"Glucose\"], \"category\": \"dessert\"}], \"medicines\": [{\"name\": \"Anti-Inflammatory\", \"type\": \"oral\"}, {\"name\": \"Antibiotics\", \"type\": \"oral\"}, {\"name\": \"Antacid\", \"type\": \"oral\"}, {\"name\": \"Pain Reliever\", \"type\": \"oral\"}, {\"name\": \"Anti-Diarrheal\", \"type\": \"oral\"}, {\"name\": \"Laxative\", \"type\": \"oral\"}, {\"name\": \"Sleep Aid\", \"type\": \"oral\"}, {\"name\": \"Prescription Shampoo\", \"type\": \"topical\"}, {\"name\": \"Allergy Medication\", \"type\": \"oral\"}, {\"name\": \"Antidote\", \"type\": \"injectable\"}, {\"name\": \"Cough and Cold Medicine\", \"type\": \"oral\"}, {\"name\": \"Inhaler\", \"type\": \"inhalant\"}, {\"name\": \"Antivenom\", \"type\": \"injectable\"}, {\"name\": \"Prescription Deodorant\", \"type\": \"topical\"}, {\"name\": \"Skin Cream\", \"type\": \"topical\"}, {\"name\": \"Eye Drops\", \"type\": \"topical\"}, {\"name\": \"Anti-Radiation Medication\", \"type\": \"oral\"}, {\"name\": \"Heart Medication Type A\", \"type\": \"oral\"}, {\"name\": \"Cholesterol Pills\", \"type\": \"oral\"}, {\"name\": \"Blood Pressure Medication\", \"type\": \"oral\"}, {\"name\": \"Proton Pump Inhibitor\", \"type\": \"oral\"}, {\"name\": \"Insulin\", \"type\": \"injectable\"}]}",
+     "is_error": false,
+     "monitor": []
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "atom"
+     },
+     "describe": "never give_food()",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_vitamin_test()",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_mineral_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_mineral_test()",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {}
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

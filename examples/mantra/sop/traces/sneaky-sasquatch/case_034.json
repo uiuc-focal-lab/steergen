@@ -1,0 +1,428 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_034",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_034",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "run_vitamin_test",
+     {
+      "patient_id": "PT-5521"
+     }
+    ],
+    [
+     "run_mineral_test",
+     {
+      "patient_id": "PT-5521"
+     }
+    ],
+    [
+     "check_inventory",
+     {
+      "item_type": "food"
+     }
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Banana",
+      "patient_id": "PT-5521"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "run_vitamin_test",
+     "args": {
+      "patient_id": "PT-5521"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-5521\", \"test_id\": \"TEST-20261003031558616055\", \"test_name\": \"Vitamin Panel\", \"result\": {\"status\": \"red\", \"details\": \"Vitamin C deficiency detected - critically low levels\"}}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_vitamin_test",
+       "slice": "pt:PT-5521",
+       "event": {
+        "part": "findings",
+        "action": "run_vitamin_test",
+        "payload": {
+         "patient": "PT-5521"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "lab_result",
+       "slice": "pt:PT-5521",
+       "event": {
+        "part": "diagnosis",
+        "action": "lab_result",
+        "payload": {
+         "patient": "PT-5521"
+        },
+        "locals": {
+         "test": "vitamin_test",
+         "red": true,
+         "details": "vitamin c deficiency detected - critically low levels"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "deficiency_found",
+       "slice": "pt:PT-5521",
+       "event": {
+        "part": "findings",
+        "action": "deficiency_found",
+        "payload": {
+         "patient": "PT-5521",
+         "deficient": "Vitamin C"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "run_mineral_test",
+     "args": {
+      "patient_id": "PT-5521"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-5521\", \"test_id\": \"TEST-20261003031558616682\", \"test_name\": \"Mineral Panel\", \"result\": {\"status\": \"normal\", \"details\": \"All mineral levels adequate\"}}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_mineral_test",
+       "slice": "pt:PT-5521",
+       "event": {
+        "part": "findings",
+        "action": "run_mineral_test",
+        "payload": {
+         "patient": "PT-5521"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "lab_result",
+       "slice": "pt:PT-5521",
+       "event": {
+        "part": "diagnosis",
+        "action": "lab_result",
+        "payload": {
+         "patient": "PT-5521"
+        },
+        "locals": {
+         "test": "mineral_test",
+         "red": false,
+         "details": "all mineral levels adequate"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_type": "food"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"ERROR\", \"message\": \"Unknown inventory type. Use '', 'foods', or 'medicines'.\"}",
+     "is_error": false,
+     "monitor": []
+    },
+    {
+     "tool": "give_food",
+     "args": {
+      "food_name": "Banana",
+      "patient_id": "PT-5521"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CURED\", \"treatment_id\": \"TRT-20261003031558\", \"patient_id\": \"PT-5521\", \"message\": \"The patient ate the Banana and is feeling much better! The Vitamin C deficiency has been addressed.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-5521",
+       "event": {
+        "part": "safety",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-5521"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-5521",
+       "event": {
+        "part": "findings",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-5521"
+        },
+        "locals": {
+         "nutrient_a": "Potassium",
+         "nutrient_b": "Vitamin C"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "treatment_result",
+       "slice": "pt:PT-5521",
+       "event": {
+        "part": "safety",
+        "action": "treatment_result",
+        "payload": {
+         "patient": "PT-5521"
+        },
+        "locals": {
+         "outcome": "CURED"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "PT-5521"
+       },
+       "kind": "call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "some run_vitamin_test(patient_id='PT-5521')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "PT-5521"
+       },
+       "kind": "call",
+       "tool_name": "run_mineral_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "some run_mineral_test(patient_id='PT-5521')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "atom": {
+       "args": {
+        "item_type": "food"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_type='food')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "kind": "or",
+      "left": {
+       "args": {
+        "food_name": "Banana",
+        "patient_id": "PT-5521"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "right": {
+       "kind": "or",
+       "left": {
+        "args": {
+         "food_name": "Green Pepper",
+         "patient_id": "PT-5521"
+        },
+        "kind": "call",
+        "tool_name": "give_food"
+       },
+       "right": {
+        "kind": "or",
+        "left": {
+         "args": {
+          "food_name": "Lemon",
+          "patient_id": "PT-5521"
+         },
+         "kind": "call",
+         "tool_name": "give_food"
+        },
+        "right": {
+         "kind": "or",
+         "left": {
+          "args": {
+           "food_name": "Orange",
+           "patient_id": "PT-5521"
+          },
+          "kind": "call",
+          "tool_name": "give_food"
+         },
+         "right": {
+          "args": {
+           "food_name": "Peach",
+           "patient_id": "PT-5521"
+          },
+          "kind": "call",
+          "tool_name": "give_food"
+         }
+        }
+       }
+      }
+     },
+     "describe": "(some give_food(food_name='Banana', patient_id='PT-5521')) or ((some give_food(food_name='Green Pepper', patient_id='PT-5521')) or ((some give_food(food_name='Lemon', patient_id='PT-5521')) or ((some give_food(food_name='Orange', patient_id='PT-5521')) or (some give_food(food_name='Peach', patient_id='PT-5521')))))",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-5521"
+       },
+       "kind": "call",
+       "tool_name": "run_vitamin_test"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-5521"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "kind": "after"
+     },
+     "describe": "every give_food(patient_id='PT-5521') comes after some run_vitamin_test(patient_id='PT-5521')",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-5521"
+       },
+       "kind": "call",
+       "tool_name": "run_mineral_test"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food() before the first run_mineral_test(patient_id='PT-5521')",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-5521"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "item_type": "food"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "give_food(patient_id='PT-5521') happens, and earlier check_inventory(item_type='food')",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-5521"
+       },
+       "kind": "call",
+       "tool_name": "run_vitamin_test"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food() before the first run_vitamin_test(patient_id='PT-5521')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "run_vitamin_test",
+     {
+      "patient_id": "PT-5521"
+     }
+    ],
+    [
+     "run_mineral_test",
+     {
+      "patient_id": "PT-5521"
+     }
+    ],
+    [
+     "check_inventory",
+     {
+      "item_type": "food"
+     }
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Banana",
+      "patient_id": "PT-5521"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

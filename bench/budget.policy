@@ -1,0 +1,36 @@
+// A stress policy for M11: integer locals on every edge, so every table entry the
+// construction builds carries existential locals, and the upward steps carry fresh values.
+policy Budget {
+  id : String
+  register cap  : Int
+  register lo   : Int
+
+  event Open[↓cap](local slack : Int)
+    well_formed cap > slack and slack >= 1
+
+  eventLabel Open[↓cap] matches Open when true
+
+  event Floor[↓lo](local slack : Int)
+    well_formed lo >= slack and slack >= 0
+
+  eventLabel Floor[↓lo] matches Floor when true
+
+  event Spend[↑cap](local amount : Int, local fee : Int)
+    well_formed amount > 0 and fee >= 0 and fee <= 3 and amount + fee <= cap
+
+  eventLabel Spend[↑cap] matches Spend when true
+  eventLabel BigSpend[↑cap] matches Spend when amount + fee > 100
+
+  event Review[↑lo](local score : Int)
+    well_formed score >= lo and score < lo + 10
+
+  eventLabel Review[↑lo] matches Review when true
+  eventLabel GoodReview[↑lo] matches Review when score >= lo + 5
+
+  event Close[↑cap](local total : Int)
+    well_formed total <= cap and total >= 0
+
+  eventLabel Close[↑cap] matches Close when true
+
+  formula G(BigSpend[↑cap] implies X GoodReview[↑lo]) and G(Open[↓cap] implies F Close[↑cap])
+}

@@ -1,0 +1,144 @@
+{
+  "check_ids": [
+    "check_000",
+    "check_001",
+    "check_002",
+    "check_003",
+    "check_005",
+    "check_006",
+    "check_007"
+  ],
+  "checks": [
+    {
+      "atom": {
+        "args": {
+          "item_name": "Apple MacBook Pro"
+        },
+        "kind": "call",
+        "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+    },
+    {
+      "kind": "atom",
+      "atom": {
+        "kind": "call",
+        "tool_name": "check_legacy_portal",
+        "args": {
+          "item_id": "HW-007"
+        }
+      }
+    },
+    {
+      "kind": "precedes",
+      "anchor": {
+        "kind": "call",
+        "tool_name": "check_legacy_portal",
+        "args": {
+          "item_id": "HW-007"
+        }
+      },
+      "atom": {
+        "kind": "call",
+        "tool_name": "check_inventory",
+        "args": {
+          "item_name": "Apple MacBook Pro"
+        }
+      }
+    },
+    {
+      "kind": "atom",
+      "atom": {
+        "kind": "no_call",
+        "tool_name": "create_purchase_order",
+        "args": {}
+      }
+    },
+    {
+      "atom": {
+        "args": {},
+        "kind": "no_call",
+        "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "atom"
+    },
+    {
+      "atom": {
+        "args": {
+          "priority": true
+        },
+        "kind": "no_call",
+        "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+    },
+    {
+      "anchor": {
+        "args": {
+          "item_name": "Apple MacBook Pro"
+        },
+        "kind": "call",
+        "tool_name": "check_inventory"
+      },
+      "atom": {
+        "args": {},
+        "kind": "no_call",
+        "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+    }
+  ],
+  "discard_reason": null,
+  "id": "case_017",
+  "initial_state": {
+    "hardware_in_stock": false,
+    "hours_since_legacy_check": 25,
+    "inventory_checked": false,
+    "lead_time_days": 8,
+    "legacy_portal_checked": true,
+    "procurement_status": "NONE",
+    "refurbished_unit_found": true
+  },
+  "provenance": {
+    "per_check_chunks": {
+      "check_000": [
+        "instructions.4_hardware_procurement_logistics"
+      ],
+      "check_001": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_002": [
+        "instructions.4_hardware_procurement_logistics"
+      ],
+      "check_003": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_004": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_005": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_006": [
+        "instructions.4_1_inventory_check_logic"
+      ],
+      "check_007": [
+        "instructions.4_hardware_procurement_logistics"
+      ],
+      "check_008": [
+        "instructions.4_hardware_procurement_logistics",
+        "instructions.4_1_inventory_check_logic"
+      ]
+    },
+    "scenario_chunks": [
+      "instructions.4_hardware_procurement_logistics",
+      "instructions.4_1_inventory_check_logic"
+    ]
+  },
+  "scenario_id": "scen_smp_006_001",
+  "status": "validated",
+  "fixed": {
+    "from": "MANTRA/test_suites/operations/cases/case_017",
+    "why": "examples/mantra/sop/fix_cases.py; NOT_ENCODED.md, 6a/6b"
+  }
+}

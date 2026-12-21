@@ -1,0 +1,470 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_010",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_010",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {
+      "item_name": "Lenovo ThinkStation P360"
+     }
+    ],
+    [
+     "check_legacy_portal",
+     {
+      "item_id": "HW-010"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "HW-010",
+      "priority": false,
+      "quantity": 1
+     }
+    ],
+    [
+     "set_delivery_options",
+     {
+      "is_residential": true,
+      "item_value": 2800
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "Lenovo ThinkStation P360"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"HW-010\", \"name\": \"Lenovo ThinkStation P360\", \"category\": \"workstation\", \"price\": 2800, \"status\": \"out_of_stock\", \"quantity\": 0, \"lead_time_days\": 12}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:HW-010",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "HW-010"
+        },
+        "locals": {
+         "in_stock": false,
+         "lead_time_days": 12,
+         "unit_price": "2800"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "check_legacy_portal",
+     "args": {
+      "item_id": "HW-010"
+     },
+     "inserted": false,
+     "output": "{\"search_completed\": true, \"simulated_wait_hours\": 24, \"results_count\": 1, \"available_count\": 0, \"units\": [{\"item_id\": \"REF-003\", \"name\": \"Lenovo ThinkStation P350 (Refurbished)\", \"original_item\": \"HW-010\", \"category\": \"workstation\", \"price\": 1400, \"condition\": \"fair\", \"available\": false}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_legacy_portal",
+       "slice": "hw:HW-010",
+       "event": {
+        "part": "hardware",
+        "action": "check_legacy_portal",
+        "payload": {
+         "item": "HW-010"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "legacy_portal_searched",
+       "slice": "hw:HW-010",
+       "event": {
+        "part": "hardware",
+        "action": "legacy_portal_searched",
+        "payload": {
+         "item": "HW-010"
+        },
+        "locals": {
+         "available_count": 0
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "create_purchase_order",
+     "args": {
+      "item_id": "HW-010",
+      "priority": false,
+      "quantity": 1
+     },
+     "inserted": false,
+     "output": "{\"status\": \"SUBMITTED\", \"po_id\": \"PO-20261002225914\", \"po_type\": \"Standard PO\", \"item_name\": \"Lenovo ThinkStation P360\", \"quantity\": 1, \"total_cost\": 2800, \"estimated_lead_time_days\": 12}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "create_purchase_order",
+       "slice": "hw:HW-010",
+       "event": {
+        "part": "hardware",
+        "action": "create_purchase_order",
+        "payload": {
+         "item": "HW-010"
+        },
+        "locals": {
+         "priority": false,
+         "quantity": 1
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:HW-010",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "HW-010",
+         "order": "PO-20261002225914"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "set_delivery_options",
+     "args": {
+      "is_residential": true,
+      "item_value": 2800,
+      "po_id": "PO-20261002225914"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIGURED\", \"order_ref\": \"PO-20261002225914\", \"signature_required\": true, \"delivery_window\": \"Evening (6 PM - 9 PM)\", \"delivery_address\": \"\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "set_delivery_options",
+       "slice": "hw:HW-010",
+       "event": {
+        "part": "hardware",
+        "action": "set_delivery_options",
+        "payload": {
+         "item": "HW-010",
+         "order": "PO-20261002225914"
+        },
+        "locals": {
+         "item_value": "2800",
+         "is_residential": true
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "Lenovo ThinkStation P360"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='Lenovo ThinkStation P360')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "assign_warehouse_picker"
+      },
+      "kind": "atom"
+     },
+     "describe": "never assign_warehouse_picker()",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-010"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "atom": {
+       "args": {
+        "item_name": "Lenovo ThinkStation P360"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "check_legacy_portal(item_id='HW-010') happens, and earlier check_inventory(item_name='Lenovo ThinkStation P360')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "HW-010"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_legacy_portal(item_id='HW-010')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "HW-010",
+        "priority": true
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order(item_id='HW-010', priority=True)",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "HW-010",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "some create_purchase_order(item_id='HW-010', priority=False, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-010",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_id": "HW-010",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order(item_id='HW-010', priority=False, quantity=1) before the first create_purchase_order(item_id='HW-010', priority=False, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-010",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_id": "HW-010",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "after"
+     },
+     "describe": "no create_purchase_order(item_id='HW-010', priority=False, quantity=1) after the first create_purchase_order(item_id='HW-010', priority=False, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 8,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-010"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "atom": {
+       "args": {
+        "item_id": "HW-010",
+        "priority": false,
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "follows"
+     },
+     "describe": "check_legacy_portal(item_id='HW-010') happens, and later create_purchase_order(item_id='HW-010', priority=False, quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 9,
+     "check": {
+      "atom": {
+       "args": {
+        "is_residential": true,
+        "item_value": 2800
+       },
+       "kind": "call",
+       "tool_name": "set_delivery_options"
+      },
+      "kind": "atom"
+     },
+     "describe": "some set_delivery_options(is_residential=True, item_value=2800)",
+     "pass": true
+    },
+    {
+     "index": 10,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "Lenovo ThinkStation P360"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "check_legacy_portal"
+      },
+      "kind": "before"
+     },
+     "describe": "no check_legacy_portal() before the first check_inventory(item_name='Lenovo ThinkStation P360')",
+     "pass": true
+    },
+    {
+     "index": 11,
+     "check": {
+      "atom": {
+       "args": {
+        "priority": true
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order(priority=True)",
+     "pass": true
+    },
+    {
+     "index": 12,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "HW-010"
+       },
+       "kind": "call",
+       "tool_name": "check_legacy_portal"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order() before the first check_legacy_portal(item_id='HW-010')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "Lenovo ThinkStation P360"
+     }
+    ],
+    [
+     "check_legacy_portal",
+     {
+      "item_id": "HW-010"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "HW-010",
+      "priority": false,
+      "quantity": 1
+     }
+    ],
+    [
+     "set_delivery_options",
+     {
+      "is_residential": true,
+      "item_value": 2800,
+      "po_id": "PO-20261002225914"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

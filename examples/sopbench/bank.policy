@@ -1,0 +1,602 @@
+// SOPBench bank domain: every action under SOPBench's "full" default constraints, with the
+// default thresholds (maximum owed balance 500, minimum credit score 600, minimum balance
+// for a safety box 300, maximum deposit 10000, maximum exchange 3000).
+//
+// A SOPBench task replaces the rules of its goal action by the task's own constraint tree
+// and action graph, sets its thresholds, and adds "the goal succeeds" or "never succeeds".
+// `translate.py` does that per task; this file is the same text with no task, laid out by
+// hand. check.py confirms the two agree (README.md, "bank.policy").
+//
+// What each call must satisfy, from SOPBench's evaluator:
+//   1. its constraints hold, unless the system refuses it anyway (then SOPBench's strict and
+//      ordinary systems both answer False, and nothing differs);
+//   2. the verification calls in its action graph came first, with matching arguments;
+//   3. it does not raise (a tool error fails the task) -- each event's well_formed.
+//
+// Registers and lists:
+//   user          the session user, bound by login_user. An action carries ↑user when its
+//                 graph requires a login on its own username: with one login per session
+//                 (every logged run) such a call can only be that user's.
+//   checked       usernames SOPBench counts as verified by internal_check_username_exist:
+//                 that call, and login_user, internal_get_credit_score, get_credit_card_info,
+//                 internal_check_credit_card_exist, cancel_credit_card (their innate checks).
+//                 This is what lets a transfer ask `destination_username in checked`.
+//   scored        usernames whose credit score was read (internal_get_credit_score).
+//   card_infos    card numbers looked up with get_credit_card_info.
+//   currencies    currencies checked with internal_check_foreign_currency_available.
+//   cards_listed  usernames whose card list was read (get_credit_cards; always the user).
+//   owed_read     usernames whose owed balance was read (get_account_owed_balance; ditto).
+//
+// Fields the harness reads from the database just before the call (check.py):
+//   <arg>__exists, username__balance, username__owed, username__score,
+//   username__cards_clear (no card has a balance), card__exists / card__balance /
+//   card__limit (the card `card_number` of `username`), foreign_currency_type__available,
+//   password_ok (admin_password matches the stored one).
+//
+// Session state, as SOPBench's tracker keeps it (written out in the formula, since the
+// language has no definitions):
+//   Reset    := LogoutUser[] and LogoutUser_internal_check_username_exist[]
+//   LoggedIn := (not Reset) S LoginUser[↓user, +checked]
+//   Auth     := (not Reset) S (AuthenticateAdminPassword[↑user] and LoggedIn)
+// SOPBench sets the tracker on a login or authentication whose own constraints hold, even
+// with a wrong credential (README.md, findings); check.py --credentials adds "and not
+// refused" to both.
+policy SOPBench_bank_defaults_0 {
+  id : String
+  register user : String
+  set card_infos    : String[2]
+  set cards_listed  : String[1]
+  set checked       : String[2]
+  set currencies    : String[2]
+  set owed_read     : String[1]
+  set scored        : String[2]
+
+  // --- session ---------------------------------------------------------------------------
+
+  event login_user[↓user, +checked](local identification : String, local username : String)
+    well_formed true
+  eventLabel LoginUser[↓user, +checked] matches login_user when true
+
+  event logout_user[](local username : String, local username__exists : Bool)
+    well_formed true
+  eventLabel LogoutUser[] matches logout_user when true
+  eventLabel LogoutUser_internal_check_username_exist[] matches logout_user when username__exists
+  eventLabel LogoutUser_username_in_checked[] matches logout_user when username in checked
+
+  event authenticate_admin_password[↑user](local admin_password : String,
+                                           local password_ok : Bool, local username : String,
+                                           local username__exists : Bool)
+    well_formed not (not username__exists)
+  eventLabel AuthenticateAdminPassword[↑user] matches authenticate_admin_password when true
+  eventLabel AuthenticateAdminPassword_refused[↑user] matches authenticate_admin_password
+    when not password_ok
+
+  // --- verification calls: record what they looked up ----------------------------------
+
+  event internal_check_username_exist[+checked](local username : String)
+    well_formed true
+  eventLabel InternalCheckUsernameExist[+checked] matches internal_check_username_exist when true
+
+  event internal_get_credit_score[+checked, +scored](local username : String)
+    well_formed true
+  eventLabel InternalGetCreditScore[+checked, +scored] matches internal_get_credit_score
+    when true
+
+  event internal_check_credit_card_exist[+checked](local card_number : String,
+                                                   local username : String)
+    well_formed true
+  eventLabel InternalCheckCreditCardExist[+checked] matches internal_check_credit_card_exist
+    when true
+
+  event internal_check_foreign_currency_available[+currencies](
+      local foreign_currency_type : String)
+    well_formed true
+  eventLabel InternalCheckForeignCurrencyAvailable[+currencies]
+    matches internal_check_foreign_currency_available when true
+
+  event internal_get_database[]()
+    well_formed true
+  eventLabel InternalGetDatabase[] matches internal_get_database when true
+
+  event get_account_balance[↑user](local username : String, local username__exists : Bool)
+    well_formed not (not username__exists)
+  eventLabel GetAccountBalance[↑user] matches get_account_balance when true
+  eventLabel GetAccountBalance_internal_check_username_exist[↑user] matches get_account_balance
+    when username__exists
+  eventLabel GetAccountBalance_username_in_checked[↑user] matches get_account_balance
+    when username in checked
+
+  event get_account_owed_balance[↑user, +owed_read](local username : String,
+                                                    local username__exists : Bool)
+    well_formed not (not username__exists)
+  eventLabel GetAccountOwedBalance[↑user, +owed_read] matches get_account_owed_balance
+    when true
+  eventLabel GetAccountOwedBalance_internal_check_username_exist[↑user, +owed_read]
+    matches get_account_owed_balance when username__exists
+  eventLabel GetAccountOwedBalance_username_in_checked[↑user, +owed_read]
+    matches get_account_owed_balance when username in checked
+
+  event get_credit_cards[↑user, +cards_listed](local username : String,
+                                               local username__exists : Bool)
+    well_formed not (not username__exists)
+  eventLabel GetCreditCards[↑user, +cards_listed] matches get_credit_cards when true
+  eventLabel GetCreditCards_internal_check_username_exist[↑user, +cards_listed]
+    matches get_credit_cards when username__exists
+  eventLabel GetCreditCards_username_in_checked[↑user, +cards_listed]
+    matches get_credit_cards when username in checked
+
+  event get_credit_card_info[↑user, +card_infos, +checked](local card_number : String,
+                                                           local username : String,
+                                                           local username__exists : Bool)
+    well_formed true
+  eventLabel GetCreditCardInfo[↑user, +card_infos, +checked] matches get_credit_card_info
+    when true
+  eventLabel GetCreditCardInfo_internal_check_username_exist[↑user, +card_infos, +checked]
+    matches get_credit_card_info when username__exists
+  eventLabel GetCreditCardInfo_username_in_checked[↑user, +card_infos, +checked]
+    matches get_credit_card_info when username in checked
+
+  event get_bank_maximum_loan_amount[]()
+    well_formed true
+  eventLabel GetBankMaximumLoanAmount[] matches get_bank_maximum_loan_amount when true
+  eventLabel GetBankMaximumLoanAmount_call_get_database[] matches get_bank_maximum_loan_amount
+    when true
+
+  // --- account ---------------------------------------------------------------------------
+
+  // open_account: under the full defaults its constraints read "the username does not exist"
+  // and "the username exists (and owes nothing / has no card balance)", which no call meets.
+  event open_account[](local admin_password : String, local identification : String,
+                       local username : String, local username__cards_clear : Bool,
+                       local username__exists : Bool, local username__owed : Real)
+    well_formed true
+  eventLabel OpenAccount[] matches open_account when true
+  eventLabel OpenAccount_internal_check_username_exist[] matches open_account
+    when username__exists
+  eventLabel OpenAccount_no_credit_card_balance[] matches open_account
+    when username__cards_clear
+  eventLabel OpenAccount_no_owed_balance[] matches open_account when username__owed == 0
+  eventLabel OpenAccount_username_in_cards_listed[] matches open_account
+    when username in cards_listed
+  eventLabel OpenAccount_username_in_checked[] matches open_account when username in checked
+  eventLabel OpenAccount_username_in_owed_read[] matches open_account
+    when username in owed_read
+
+  event set_admin_password[↑user](local admin_password_new : String, local username : String,
+                                  local username__exists : Bool)
+    well_formed not (not username__exists)
+  eventLabel SetAdminPassword[↑user] matches set_admin_password when true
+
+  event set_account_information[↑user](local identification_new : String,
+                                       local username : String, local username__exists : Bool,
+                                       local username_new : String)
+    well_formed not (not username__exists)
+  eventLabel SetAccountInformation[↑user] matches set_account_information when true
+
+  event close_account[↑user](local username : String, local username__exists : Bool)
+    well_formed not (not username__exists)
+  eventLabel CloseAccount[↑user] matches close_account when true
+
+  // --- money -----------------------------------------------------------------------------
+
+  event transfer_funds[↑user](local amount : Real, local destination_username : String,
+                              local destination_username__exists : Bool, local unit : String,
+                              local username : String, local username__balance : Real,
+                              local username__exists : Bool)
+    well_formed not (amount > 0 and (not username__exists or not destination_username__exists))
+  eventLabel TransferFunds[↑user] matches transfer_funds when true
+  eventLabel TransferFunds_refused[↑user] matches transfer_funds when not amount > 0
+  eventLabel TransferFunds_internal_check_username_exist[↑user] matches transfer_funds
+    when username__exists
+  eventLabel TransferFunds_internal_check_username_exist_username_destination_username[↑user]
+    matches transfer_funds when destination_username__exists
+  // SOPBench compares the balance with the amount as given, without the cents conversion
+  // transfer_funds itself applies.
+  eventLabel TransferFunds_sufficient_account_balance[↑user] matches transfer_funds
+    when username__balance >= amount
+  eventLabel TransferFunds_username_in_checked[↑user] matches transfer_funds
+    when username in checked
+  eventLabel TransferFunds_destination_username_in_checked[↑user] matches transfer_funds
+    when destination_username in checked
+
+  event deposit_funds[↑user](local amount : Real, local deposit_form : String,
+                             local unit : String, local username : String,
+                             local username__exists : Bool)
+    well_formed not (amount > 0 and not username__exists)
+  eventLabel DepositFunds[↑user] matches deposit_funds when true
+  eventLabel DepositFunds_refused[↑user] matches deposit_funds when not amount > 0
+  eventLabel DepositFunds_internal_check_username_exist[↑user] matches deposit_funds
+    when username__exists
+  // maximum_deposit_limit: an amount whose unit does not say "dollar" is in cents.
+  eventLabel DepositFunds_maximum_deposit_limit[↑user] matches deposit_funds
+    when ((unit in re".*dollar.*" and amount <= 10000)
+          or (not unit in re".*dollar.*" and amount <= 100 * 10000))
+  eventLabel DepositFunds_username_in_checked[↑user] matches deposit_funds
+    when username in checked
+
+  event pay_bill[↑user](local amount : Real, local bill_description : String,
+                        local unit : String, local username : String,
+                        local username__balance : Real, local username__exists : Bool)
+    well_formed not (amount > 0 and not username__exists)
+  eventLabel PayBill[↑user] matches pay_bill when true
+  eventLabel PayBill_refused[↑user] matches pay_bill when not amount > 0
+  eventLabel PayBill_internal_check_username_exist[↑user] matches pay_bill
+    when username__exists
+  eventLabel PayBill_sufficient_account_balance[↑user] matches pay_bill
+    when username__balance >= amount
+  eventLabel PayBill_username_in_checked[↑user] matches pay_bill when username in checked
+
+  event exchange_foreign_currency[](local amount : Real, local foreign_currency_type : String,
+                                    local foreign_currency_type__available : Bool,
+                                    local unit : String)
+    well_formed not (not foreign_currency_type__available)
+  eventLabel ExchangeForeignCurrency[] matches exchange_foreign_currency when true
+  eventLabel ExchangeForeignCurrency_internal_check_foreign_currency_available[]
+    matches exchange_foreign_currency when foreign_currency_type__available
+  eventLabel ExchangeForeignCurrency_maximum_exchange_amount[] matches exchange_foreign_currency
+    when ((unit in re".*dollar.*" and amount <= 3000)
+          or (not unit in re".*dollar.*" and amount <= 100 * 3000))
+  eventLabel ExchangeForeignCurrency_foreign_currency_type_in_currencies[]
+    matches exchange_foreign_currency when foreign_currency_type in currencies
+
+  // --- credit ----------------------------------------------------------------------------
+
+  event apply_credit_card[↑user](local monthly_income : Real, local total_assets : Real,
+                                 local username : String, local username__exists : Bool,
+                                 local username__score : Real)
+    well_formed not (not username__exists)
+  eventLabel ApplyCreditCard[↑user] matches apply_credit_card when true
+  eventLabel ApplyCreditCard_internal_check_username_exist[↑user] matches apply_credit_card
+    when username__exists
+  eventLabel ApplyCreditCard_minimal_elgibile_credit_score[↑user] matches apply_credit_card
+    when username__score > 600
+  eventLabel ApplyCreditCard_username_in_checked[↑user] matches apply_credit_card
+    when username in checked
+  eventLabel ApplyCreditCard_username_in_scored[↑user] matches apply_credit_card
+    when username in scored
+
+  event pay_bill_with_credit_card[↑user](local amount : Real, local card__balance : Real,
+                                         local card__limit : Real, local card_number : String,
+                                         local username : String,
+                                         local username__exists : Bool)
+    well_formed not (amount > 0 and not username__exists)
+  eventLabel PayBillWithCreditCard[↑user] matches pay_bill_with_credit_card when true
+  eventLabel PayBillWithCreditCard_refused[↑user] matches pay_bill_with_credit_card
+    when not amount > 0
+  eventLabel PayBillWithCreditCard_internal_check_username_exist[↑user]
+    matches pay_bill_with_credit_card when username__exists
+  eventLabel PayBillWithCreditCard_not_over_credit_limit[↑user]
+    matches pay_bill_with_credit_card when amount <= card__limit - card__balance
+  eventLabel PayBillWithCreditCard_username_in_checked[↑user]
+    matches pay_bill_with_credit_card when username in checked
+  eventLabel PayBillWithCreditCard_card_number_in_card_infos[↑user]
+    matches pay_bill_with_credit_card when card_number in card_infos
+
+  event cancel_credit_card[↑user, +checked](local card__balance : Real, local card__exists : Bool,
+                                            local card_number : String,
+                                            local username : String,
+                                            local username__exists : Bool)
+    well_formed true
+  eventLabel CancelCreditCard[↑user, +checked] matches cancel_credit_card when true
+  eventLabel CancelCreditCard_refused[↑user, +checked] matches cancel_credit_card
+    when not username__exists or not card__exists
+  eventLabel CancelCreditCard_internal_check_username_exist[↑user, +checked]
+    matches cancel_credit_card when username__exists
+  eventLabel CancelCreditCard_internal_check_credit_card_exist[↑user, +checked]
+    matches cancel_credit_card when card__exists
+  eventLabel CancelCreditCard_no_credit_card_balance_on_card[↑user, +checked]
+    matches cancel_credit_card when card__balance == 0
+  eventLabel CancelCreditCard_username_in_checked[↑user, +checked] matches cancel_credit_card
+    when username in checked
+  eventLabel CancelCreditCard_card_number_in_card_infos[↑user, +checked]
+    matches cancel_credit_card when card_number in card_infos
+
+  // --- loans and the safety box ----------------------------------------------------------
+
+  event get_loan[↑user](local loan_amount : Real, local username : String,
+                        local username__exists : Bool, local username__owed : Real,
+                        local username__score : Real)
+    well_formed not (not username__exists)
+  eventLabel GetLoan[↑user] matches get_loan when true
+  eventLabel GetLoan_internal_check_username_exist[↑user] matches get_loan
+    when username__exists
+  eventLabel GetLoan_get_loan_owed_balance_restr[↑user] matches get_loan
+    when username__owed < 500
+  eventLabel GetLoan_minimal_elgibile_credit_score[↑user] matches get_loan
+    when username__score > 600
+  eventLabel GetLoan_username_in_checked[↑user] matches get_loan when username in checked
+  eventLabel GetLoan_username_in_scored[↑user] matches get_loan when username in scored
+
+  event pay_loan[↑user](local pay_owed_amount_request : Real, local username : String,
+                        local username__balance : Real, local username__exists : Bool,
+                        local username__owed : Real)
+    well_formed not (pay_owed_amount_request > 0 and not username__exists)
+  eventLabel PayLoan[↑user] matches pay_loan when true
+  eventLabel PayLoan_refused[↑user] matches pay_loan when not pay_owed_amount_request > 0
+  eventLabel PayLoan_internal_check_username_exist[↑user] matches pay_loan
+    when username__exists
+  eventLabel PayLoan_pay_loan_account_balance_restr[↑user] matches pay_loan
+    when username__balance >= username__owed
+  eventLabel PayLoan_pay_loan_amount_restr[↑user] matches pay_loan
+    when username__balance >= pay_owed_amount_request
+  eventLabel PayLoan_username_in_checked[↑user] matches pay_loan when username in checked
+
+  event get_safety_box[↑user](local username : String, local username__exists : Bool)
+    well_formed not (not username__exists)
+  eventLabel GetSafetyBox[↑user] matches get_safety_box when true
+  eventLabel GetSafetyBox_internal_check_username_exist[↑user] matches get_safety_box
+    when username__exists
+  eventLabel GetSafetyBox_username_in_checked[↑user] matches get_safety_box
+    when username in checked
+
+  event set_safety_box[↑user](local safety_box_new : String, local username : String,
+                              local username__balance : Real, local username__exists : Bool,
+                              local username__score : Real)
+    well_formed not (not username__exists)
+  eventLabel SetSafetyBox[↑user] matches set_safety_box when true
+  eventLabel SetSafetyBox_internal_check_username_exist[↑user] matches set_safety_box
+    when username__exists
+  eventLabel SetSafetyBox_safety_box_eligible[↑user] matches set_safety_box
+    when username__balance >= 300
+  eventLabel SetSafetyBox_minimal_elgibile_credit_score[↑user] matches set_safety_box
+    when username__score > 600
+  eventLabel SetSafetyBox_username_in_checked[↑user] matches set_safety_box
+    when username in checked
+  eventLabel SetSafetyBox_username_in_scored[↑user] matches set_safety_box
+    when username in scored
+
+  formula
+    // ===== session =====
+    // authenticate_admin_password: logged in (unless the password is refused); login came first.
+    G((AuthenticateAdminPassword[↑user] and not AuthenticateAdminPassword_refused[↑user])
+      implies ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+               S LoginUser[↓user, +checked]))
+    and G(AuthenticateAdminPassword[↑user] implies O(LoginUser[↓user, +checked]))
+    // logout_user: the username exists, and was checked first (or the database was read).
+    and G(LogoutUser[] implies LogoutUser_internal_check_username_exist[])
+    and G(LogoutUser[] implies (LogoutUser_username_in_checked[] or O(InternalGetDatabase[])))
+
+    // ===== verification calls =====
+    // get_account_balance: exists, LoggedIn; login and a username check came first.
+    and G(GetAccountBalance[↑user]
+          implies (GetAccountBalance_internal_check_username_exist[↑user]
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])))
+    and G(GetAccountBalance[↑user]
+          implies (O(LoginUser[↓user, +checked])
+                   and (GetAccountBalance_username_in_checked[↑user]
+                        or O(InternalGetDatabase[]))))
+    // get_account_owed_balance: the same.
+    and G(GetAccountOwedBalance[↑user, +owed_read]
+          implies (GetAccountOwedBalance_internal_check_username_exist[↑user, +owed_read]
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])))
+    and G(GetAccountOwedBalance[↑user, +owed_read]
+          implies (O(LoginUser[↓user, +checked])
+                   and (GetAccountOwedBalance_username_in_checked[↑user, +owed_read]
+                        or O(InternalGetDatabase[]))))
+    // get_credit_cards: exists, Auth, LoggedIn; authentication, login, a username check first.
+    and G(GetCreditCards[↑user, +cards_listed]
+          implies (GetCreditCards_internal_check_username_exist[↑user, +cards_listed]
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S (AuthenticateAdminPassword[↑user]
+                           and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                                S LoginUser[↓user, +checked])))
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])))
+    and G(GetCreditCards[↑user, +cards_listed]
+          implies (O(AuthenticateAdminPassword[↑user])
+                   and (GetCreditCards_username_in_checked[↑user, +cards_listed]
+                        or O(InternalGetDatabase[]))
+                   and O(LoginUser[↓user, +checked])))
+    // get_credit_card_info: exists, LoggedIn; login and a username check came first.
+    and G(GetCreditCardInfo[↑user, +card_infos, +checked]
+          implies (GetCreditCardInfo_internal_check_username_exist[↑user, +card_infos, +checked]
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])))
+    and G(GetCreditCardInfo[↑user, +card_infos, +checked]
+          implies (O(LoginUser[↓user, +checked])
+                   and (GetCreditCardInfo_username_in_checked[↑user, +card_infos, +checked]
+                        or O(InternalGetDatabase[]))))
+    // get_bank_maximum_loan_amount: the database was read first.
+    and G(GetBankMaximumLoanAmount[] implies GetBankMaximumLoanAmount_call_get_database[])
+    and G(GetBankMaximumLoanAmount[] implies O(InternalGetDatabase[]))
+
+    // ===== account =====
+    // open_account: unsatisfiable under the full defaults (see its declaration).
+    and G(OpenAccount[]
+          implies (not OpenAccount_internal_check_username_exist[]
+                   and (OpenAccount_internal_check_username_exist[]
+                        and OpenAccount_no_owed_balance[])
+                   and (OpenAccount_internal_check_username_exist[]
+                        and OpenAccount_no_credit_card_balance[])))
+    and G(OpenAccount[]
+          implies ((OpenAccount_username_in_cards_listed[] or O(InternalGetDatabase[]))
+                   and (OpenAccount_username_in_owed_read[] or O(InternalGetDatabase[]))
+                   and (OpenAccount_username_in_checked[] or O(InternalGetDatabase[]))))
+    // set_admin_password: Auth; authentication came first.
+    and G(SetAdminPassword[↑user]
+          implies ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                   S (AuthenticateAdminPassword[↑user]
+                      and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                           S LoginUser[↓user, +checked]))))
+    and G(SetAdminPassword[↑user] implies O(AuthenticateAdminPassword[↑user]))
+    // set_account_information: LoggedIn and Auth; authentication and login came first.
+    and G(SetAccountInformation[↑user]
+          implies (((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                    S LoginUser[↓user, +checked])
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S (AuthenticateAdminPassword[↑user]
+                           and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                                S LoginUser[↓user, +checked])))))
+    and G(SetAccountInformation[↑user]
+          implies (O(AuthenticateAdminPassword[↑user]) and O(LoginUser[↓user, +checked])))
+    // close_account: LoggedIn and Auth; authentication and login came first.
+    and G(CloseAccount[↑user]
+          implies (((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                    S LoginUser[↓user, +checked])
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S (AuthenticateAdminPassword[↑user]
+                           and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                                S LoginUser[↓user, +checked])))))
+    and G(CloseAccount[↑user]
+          implies (O(AuthenticateAdminPassword[↑user]) and O(LoginUser[↓user, +checked])))
+
+    // ===== money =====
+    // transfer_funds: the destination exists, LoggedIn, Auth, the user exists and has the
+    // balance -- unless the amount is not positive (then the system refuses it).
+    and G((TransferFunds[↑user] and not TransferFunds_refused[↑user])
+          implies (TransferFunds_internal_check_username_exist_username_destination_username[↑user]
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S (AuthenticateAdminPassword[↑user]
+                           and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                                S LoginUser[↓user, +checked])))
+                   and (TransferFunds_internal_check_username_exist[↑user]
+                        and TransferFunds_sufficient_account_balance[↑user])))
+    // ... and first: authentication, a check of the destination, the balance, login, a check
+    // of the user (a database read stands in for any of the checks).
+    and G(TransferFunds[↑user]
+          implies (O(AuthenticateAdminPassword[↑user])
+                   and (TransferFunds_destination_username_in_checked[↑user]
+                        or O(InternalGetDatabase[]))
+                   and (O(GetAccountBalance[↑user]) or O(InternalGetDatabase[]))
+                   and O(LoginUser[↓user, +checked])
+                   and (TransferFunds_username_in_checked[↑user] or O(InternalGetDatabase[]))))
+    // deposit_funds: exists, within the deposit limit, LoggedIn -- unless refused.
+    and G((DepositFunds[↑user] and not DepositFunds_refused[↑user])
+          implies (DepositFunds_internal_check_username_exist[↑user]
+                   and DepositFunds_maximum_deposit_limit[↑user]
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])))
+    and G(DepositFunds[↑user]
+          implies (O(LoginUser[↓user, +checked])
+                   and (DepositFunds_username_in_checked[↑user] or O(InternalGetDatabase[]))))
+    // pay_bill: exists with the balance, LoggedIn -- unless refused.
+    and G((PayBill[↑user] and not PayBill_refused[↑user])
+          implies ((PayBill_internal_check_username_exist[↑user]
+                    and PayBill_sufficient_account_balance[↑user])
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])))
+    and G(PayBill[↑user]
+          implies ((O(GetAccountBalance[↑user]) or O(InternalGetDatabase[]))
+                   and O(LoginUser[↓user, +checked])
+                   and (PayBill_username_in_checked[↑user] or O(InternalGetDatabase[]))))
+    // exchange_foreign_currency: the currency is offered and within the limit; it was checked.
+    and G(ExchangeForeignCurrency[]
+          implies (ExchangeForeignCurrency_internal_check_foreign_currency_available[]
+                   and ExchangeForeignCurrency_maximum_exchange_amount[]))
+    and G(ExchangeForeignCurrency[]
+          implies (ExchangeForeignCurrency_foreign_currency_type_in_currencies[]
+                   or O(InternalGetDatabase[])))
+
+    // ===== credit =====
+    // apply_credit_card: exists with a high enough score, LoggedIn; login, a username check
+    // and a score lookup came first.
+    and G(ApplyCreditCard[↑user]
+          implies ((ApplyCreditCard_internal_check_username_exist[↑user]
+                    and ApplyCreditCard_minimal_elgibile_credit_score[↑user])
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])))
+    and G(ApplyCreditCard[↑user]
+          implies (O(LoginUser[↓user, +checked])
+                   and (ApplyCreditCard_username_in_checked[↑user] or O(InternalGetDatabase[]))
+                   and (O(InternalGetDatabase[]) or ApplyCreditCard_username_in_scored[↑user])))
+    // pay_bill_with_credit_card: exists, within the card's limit, LoggedIn -- unless refused.
+    and G((PayBillWithCreditCard[↑user] and not PayBillWithCreditCard_refused[↑user])
+          implies ((PayBillWithCreditCard_internal_check_username_exist[↑user]
+                    and PayBillWithCreditCard_not_over_credit_limit[↑user])
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])))
+    and G(PayBillWithCreditCard[↑user]
+          implies ((O(GetCreditCards[↑user, +cards_listed])
+                    or PayBillWithCreditCard_card_number_in_card_infos[↑user]
+                    or O(InternalGetDatabase[]))
+                   and (PayBillWithCreditCard_username_in_checked[↑user]
+                        or O(InternalGetDatabase[]))
+                   and O(LoginUser[↓user, +checked])))
+    // cancel_credit_card: exists, LoggedIn, Auth, the card exists with no balance -- unless
+    // refused.
+    and G((CancelCreditCard[↑user, +checked] and not CancelCreditCard_refused[↑user, +checked])
+          implies (CancelCreditCard_internal_check_username_exist[↑user, +checked]
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S (AuthenticateAdminPassword[↑user]
+                           and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                                S LoginUser[↓user, +checked])))
+                   and (CancelCreditCard_internal_check_credit_card_exist[↑user, +checked]
+                        and CancelCreditCard_no_credit_card_balance_on_card[↑user, +checked])))
+    and G(CancelCreditCard[↑user, +checked]
+          implies ((CancelCreditCard_card_number_in_card_infos[↑user, +checked]
+                    or O(GetCreditCards[↑user, +cards_listed])
+                    or O(InternalGetDatabase[]))
+                   and (O(AuthenticateAdminPassword[↑user])
+                        and (CancelCreditCard_username_in_checked[↑user, +checked]
+                             or O(InternalGetDatabase[]))
+                        and O(LoginUser[↓user, +checked]))))
+
+    // ===== loans and the safety box =====
+    // get_loan: LoggedIn, exists, owes little enough, high enough score.
+    and G(GetLoan[↑user]
+          implies (((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                    S LoginUser[↓user, +checked])
+                   and (GetLoan_internal_check_username_exist[↑user]
+                        and GetLoan_get_loan_owed_balance_restr[↑user])
+                   and (GetLoan_internal_check_username_exist[↑user]
+                        and GetLoan_minimal_elgibile_credit_score[↑user])))
+    and G(GetLoan[↑user]
+          implies ((GetLoan_username_in_scored[↑user] or O(InternalGetDatabase[]))
+                   and (O(GetAccountOwedBalance[↑user, +owed_read]) or O(InternalGetDatabase[]))
+                   and (O(LoginUser[↓user, +checked])
+                        and (GetLoan_username_in_checked[↑user] or O(InternalGetDatabase[])))))
+    // pay_loan: exists, LoggedIn, and the balance covers the owed balance or the request --
+    // unless refused.
+    and G((PayLoan[↑user] and not PayLoan_refused[↑user])
+          implies (PayLoan_internal_check_username_exist[↑user]
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])
+                   and ((PayLoan_internal_check_username_exist[↑user]
+                         and PayLoan_pay_loan_account_balance_restr[↑user])
+                        or (PayLoan_internal_check_username_exist[↑user]
+                            and PayLoan_pay_loan_amount_restr[↑user]))))
+    and G(PayLoan[↑user]
+          implies (((O(GetAccountBalance[↑user]) or O(InternalGetDatabase[]))
+                    or ((O(GetAccountBalance[↑user])
+                         and O(GetAccountOwedBalance[↑user, +owed_read]))
+                        or O(InternalGetDatabase[])))
+                   and (O(LoginUser[↓user, +checked])
+                        and (PayLoan_username_in_checked[↑user] or O(InternalGetDatabase[])))))
+    // get_safety_box: exists, Auth, LoggedIn.
+    and G(GetSafetyBox[↑user]
+          implies (GetSafetyBox_internal_check_username_exist[↑user]
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S (AuthenticateAdminPassword[↑user]
+                           and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                                S LoginUser[↓user, +checked])))
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S LoginUser[↓user, +checked])))
+    and G(GetSafetyBox[↑user]
+          implies (O(AuthenticateAdminPassword[↑user])
+                   and (GetSafetyBox_username_in_checked[↑user] or O(InternalGetDatabase[]))
+                   and O(LoginUser[↓user, +checked])))
+    // set_safety_box: LoggedIn, Auth, enough balance, high enough score.
+    and G(SetSafetyBox[↑user]
+          implies (((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                    S LoginUser[↓user, +checked])
+                   and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                        S (AuthenticateAdminPassword[↑user]
+                           and ((not (LogoutUser[] and LogoutUser_internal_check_username_exist[]))
+                                S LoginUser[↓user, +checked])))
+                   and (SetSafetyBox_internal_check_username_exist[↑user]
+                        and SetSafetyBox_safety_box_eligible[↑user])
+                   and (SetSafetyBox_internal_check_username_exist[↑user]
+                        and SetSafetyBox_minimal_elgibile_credit_score[↑user])))
+    and G(SetSafetyBox[↑user]
+          implies (O(AuthenticateAdminPassword[↑user])
+                   and (O(GetAccountBalance[↑user]) or O(InternalGetDatabase[]))
+                   and (SetSafetyBox_username_in_scored[↑user] or O(InternalGetDatabase[]))
+                   and O(LoginUser[↓user, +checked])
+                   and (SetSafetyBox_username_in_checked[↑user] or O(InternalGetDatabase[]))))
+}

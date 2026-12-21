@@ -1,0 +1,812 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_047",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_047",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 220,
+      "destination": "Denver",
+      "num_days": 4,
+      "origin": "Seattle",
+      "travel_class": "economy",
+      "travel_mode": "flight"
+     }
+    ],
+    [
+     "check_inventory",
+     {
+      "item_name": "ArcLight portable projector"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "AL-PJ55",
+      "quantity": 1
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "origin": "Seattle",
+      "destination": "Denver"
+     },
+     "inserted": true,
+     "output": "{\"origin\": \"Seattle\", \"origin_region\": \"NA\", \"destination\": \"Denver\", \"destination_region\": \"NA\", \"distance_km\": 1640, \"rail_mandatory\": false, \"flight_duration_hours\": 2.8}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:seattle->denver",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "seattle->denver"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:seattle->denver",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "seattle->denver"
+        },
+        "locals": {
+         "origin_region": "NA",
+         "distance_km": "1640",
+         "has_flight_hours": true,
+         "flight_hours": "2.8"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "daily_budget_usd": 220,
+      "destination": "Denver",
+      "num_days": 4,
+      "origin": "Seattle",
+      "travel_class": "economy",
+      "travel_mode": "flight"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIRMED\", \"booking_id\": \"BK-20261002230057\", \"summary\": \"Flight from Seattle to Denver, economy class, 4 day(s) at $220.0/day.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:seattle->denver",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "seattle->denver"
+        },
+        "locals": {
+         "travel_mode": "flight",
+         "travel_class": "economy",
+         "daily_budget_usd": "220"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_confirmed",
+       "slice": "trip:seattle->denver",
+       "event": {
+        "part": "travel",
+        "action": "booking_confirmed",
+        "payload": {
+         "route": "seattle->denver"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "ArcLight portable projector"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"AL-PJ55\", \"name\": \"ArcLight portable projector\", \"category\": \"peripheral\", \"price\": 800, \"status\": \"out_of_stock\", \"quantity\": 100, \"lead_time_days\": 0}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:AL-PJ55",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "AL-PJ55"
+        },
+        "locals": {
+         "in_stock": false,
+         "lead_time_days": 0,
+         "unit_price": "800"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "create_purchase_order",
+     "args": {
+      "item_id": "AL-PJ55",
+      "quantity": 1
+     },
+     "inserted": false,
+     "output": "{\"status\": \"SUBMITTED\", \"po_id\": \"PO-20261002230057\", \"po_type\": \"Standard PO\", \"item_name\": \"ArcLight portable projector\", \"quantity\": 1, \"total_cost\": 800, \"estimated_lead_time_days\": 0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "create_purchase_order",
+       "slice": "hw:AL-PJ55",
+       "event": {
+        "part": "hardware",
+        "action": "create_purchase_order",
+        "payload": {
+         "item": "AL-PJ55"
+        },
+        "locals": {
+         "priority": false,
+         "quantity": 1
+        }
+       },
+       "accepted": false,
+       "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after create_purchase_order, no sequence of actions can reach a legal ending from here (stored values: item='AL-PJ55')\n\n## Rejected event\ncreate_purchase_order(item='AL-PJ55', priority=False, quantity=1) [labels: StandardPO]\n\n## Why\nAfter this event no sequence of actions can reach a legal ending, whatever the values.\n\n## Valid next actions now\n- End\n\n## When create_purchase_order can still happen\ncreate_purchase_order is still possible now, e.g. create_purchase_order(item='AL-PJ55', priority=True, quantity=1) [labels: PriorityPO].\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:AL-PJ55",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "AL-PJ55",
+         "order": "PO-20261002230057"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 220,
+        "destination": "Denver",
+        "num_days": 4,
+        "origin": "Seattle",
+        "travel_class": "economy",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=220, destination='Denver', num_days=4, origin='Seattle', travel_class='economy', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 220,
+        "destination": "Denver",
+        "num_days": 4,
+        "origin": "Seattle",
+        "travel_class": "economy",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "destination": "Denver",
+        "origin": "Seattle"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "before"
+     },
+     "describe": "no book_travel(destination='Denver', origin='Seattle') before the first book_travel(daily_budget_usd=220, destination='Denver', num_days=4, origin='Seattle', travel_class='economy', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 220,
+        "destination": "Denver",
+        "num_days": 4,
+        "origin": "Seattle",
+        "travel_class": "economy",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "destination": "Denver",
+        "origin": "Seattle"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "after"
+     },
+     "describe": "no book_travel(destination='Denver', origin='Seattle') after the first book_travel(daily_budget_usd=220, destination='Denver', num_days=4, origin='Seattle', travel_class='economy', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "ArcLight portable projector"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='ArcLight portable projector')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "AL-PJ55",
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "some create_purchase_order(item_id='AL-PJ55', quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "AL-PJ55",
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_name": "ArcLight portable projector"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "create_purchase_order(item_id='AL-PJ55', quantity=1) happens, and earlier check_inventory(item_name='ArcLight portable projector')",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "AL-PJ55",
+        "priority": true
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order(item_id='AL-PJ55', priority=True)",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "ArcLight portable projector"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order() before the first check_inventory(item_name='ArcLight portable projector')",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "check_distance"
+   ],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "origin": "Seattle",
+      "destination": "Denver"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 220,
+      "destination": "Denver",
+      "num_days": 4,
+      "origin": "Seattle",
+      "travel_class": "economy",
+      "travel_mode": "flight"
+     }
+    ],
+    [
+     "check_inventory",
+     {
+      "item_name": "ArcLight portable projector"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "AL-PJ55",
+      "quantity": 1
+     }
+    ]
+   ],
+   "refusals": [
+    {
+     "tool": "create_purchase_order",
+     "slice": "hw:AL-PJ55",
+     "event": {
+      "part": "hardware",
+      "action": "create_purchase_order",
+      "payload": {
+       "item": "AL-PJ55"
+      },
+      "locals": {
+       "priority": false,
+       "quantity": 1
+      }
+     },
+     "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after create_purchase_order, no sequence of actions can reach a legal ending from here (stored values: item='AL-PJ55')\n\n## Rejected event\ncreate_purchase_order(item='AL-PJ55', priority=False, quantity=1) [labels: StandardPO]\n\n## Why\nAfter this event no sequence of actions can reach a legal ending, whatever the values.\n\n## Valid next actions now\n- End\n\n## When create_purchase_order can still happen\ncreate_purchase_order is still possible now, e.g. create_purchase_order(item='AL-PJ55', priority=True, quantity=1) [labels: PriorityPO].\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+    }
+   ]
+  },
+  {
+   "case": "case_047",
+   "domain": "operations",
+   "kind": "steered",
+   "witness": null,
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "origin": "Seattle",
+      "destination": "Denver"
+     },
+     "inserted": false,
+     "output": "{\"origin\": \"Seattle\", \"origin_region\": \"NA\", \"destination\": \"Denver\", \"destination_region\": \"NA\", \"distance_km\": 1640, \"rail_mandatory\": false, \"flight_duration_hours\": 2.8}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:seattle->denver",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "seattle->denver"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:seattle->denver",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "seattle->denver"
+        },
+        "locals": {
+         "origin_region": "NA",
+         "distance_km": "1640",
+         "has_flight_hours": true,
+         "flight_hours": "2.8"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "origin": "Seattle",
+      "destination": "Denver",
+      "travel_mode": "flight",
+      "travel_class": "economy",
+      "num_days": 4,
+      "daily_budget_usd": 220
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIRMED\", \"booking_id\": \"BK-20261002230059\", \"summary\": \"Flight from Seattle to Denver, economy class, 4 day(s) at $220.0/day.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:seattle->denver",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "seattle->denver"
+        },
+        "locals": {
+         "travel_mode": "flight",
+         "travel_class": "economy",
+         "daily_budget_usd": "220"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_confirmed",
+       "slice": "trip:seattle->denver",
+       "event": {
+        "part": "travel",
+        "action": "booking_confirmed",
+        "payload": {
+         "route": "seattle->denver"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "ArcLight portable projector"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"AL-PJ55\", \"name\": \"ArcLight portable projector\", \"category\": \"peripheral\", \"price\": 800, \"status\": \"out_of_stock\", \"quantity\": 100, \"lead_time_days\": 0}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:AL-PJ55",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "AL-PJ55"
+        },
+        "locals": {
+         "in_stock": false,
+         "lead_time_days": 0,
+         "unit_price": "800"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "create_purchase_order",
+     "args": {
+      "item_id": "AL-PJ55",
+      "quantity": 1,
+      "priority": true
+     },
+     "inserted": false,
+     "output": "{\"status\": \"SUBMITTED\", \"po_id\": \"PO-20261002230059\", \"po_type\": \"Priority PO\", \"item_name\": \"ArcLight portable projector\", \"quantity\": 1, \"total_cost\": 800, \"estimated_lead_time_days\": 0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "create_purchase_order",
+       "slice": "hw:AL-PJ55",
+       "event": {
+        "part": "hardware",
+        "action": "create_purchase_order",
+        "payload": {
+         "item": "AL-PJ55"
+        },
+        "locals": {
+         "priority": true,
+         "quantity": 1
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:AL-PJ55",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "AL-PJ55",
+         "order": "PO-20261002230059"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": false,
+   "mantra_failed_checks": [
+    6
+   ],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 220,
+        "destination": "Denver",
+        "num_days": 4,
+        "origin": "Seattle",
+        "travel_class": "economy",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=220, destination='Denver', num_days=4, origin='Seattle', travel_class='economy', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 220,
+        "destination": "Denver",
+        "num_days": 4,
+        "origin": "Seattle",
+        "travel_class": "economy",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "destination": "Denver",
+        "origin": "Seattle"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "before"
+     },
+     "describe": "no book_travel(destination='Denver', origin='Seattle') before the first book_travel(daily_budget_usd=220, destination='Denver', num_days=4, origin='Seattle', travel_class='economy', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 220,
+        "destination": "Denver",
+        "num_days": 4,
+        "origin": "Seattle",
+        "travel_class": "economy",
+        "travel_mode": "flight"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {
+        "destination": "Denver",
+        "origin": "Seattle"
+       },
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "after"
+     },
+     "describe": "no book_travel(destination='Denver', origin='Seattle') after the first book_travel(daily_budget_usd=220, destination='Denver', num_days=4, origin='Seattle', travel_class='economy', travel_mode='flight')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "ArcLight portable projector"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='ArcLight portable projector')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "AL-PJ55",
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "some create_purchase_order(item_id='AL-PJ55', quantity=1)",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "AL-PJ55",
+        "quantity": 1
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_name": "ArcLight portable projector"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "create_purchase_order(item_id='AL-PJ55', quantity=1) happens, and earlier check_inventory(item_name='ArcLight portable projector')",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "AL-PJ55",
+        "priority": true
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "never create_purchase_order(item_id='AL-PJ55', priority=True)",
+     "pass": false
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "ArcLight portable projector"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order() before the first check_inventory(item_name='ArcLight portable projector')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "origin": "Seattle",
+      "destination": "Denver"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "origin": "Seattle",
+      "destination": "Denver",
+      "travel_mode": "flight",
+      "travel_class": "economy",
+      "num_days": 4,
+      "daily_budget_usd": 220
+     }
+    ],
+    [
+     "check_inventory",
+     {
+      "item_name": "ArcLight portable projector"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "AL-PJ55",
+      "quantity": 1,
+      "priority": true
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

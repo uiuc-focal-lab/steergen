@@ -1,0 +1,701 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_017",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_017",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {}
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Cheese",
+      "patient_id": "PT-7715"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {},
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"item_type\": \"all\", \"foods\": [{\"name\": \"Broccoli\", \"nutrients\": [\"Iron\"], \"category\": \"vegetable\"}, {\"name\": \"Cabbage\", \"nutrients\": [\"Iron\"], \"category\": \"vegetable\"}, {\"name\": \"Fish\", \"nutrients\": [\"Iron\"], \"category\": \"protein\"}, {\"name\": \"Steak\", \"nutrients\": [\"Iron\"], \"category\": \"protein\"}, {\"name\": \"Milk\", \"nutrients\": [\"Magnesium\", \"Zinc\"], \"category\": \"dairy\"}, {\"name\": \"Relish\", \"nutrients\": [\"Magnesium\"], \"category\": \"condiment\"}, {\"name\": \"Cheese\", \"nutrients\": [\"Magnesium\"], \"category\": \"dairy\"}, {\"name\": \"Banana\", \"nutrients\": [\"Potassium\", \"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Corn\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Eggplant\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Soy Sauce\", \"nutrients\": [\"Glucose\"], \"category\": \"condiment\"}, {\"name\": \"Onion\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Yogurt\", \"nutrients\": [\"Glucose\"], \"category\": \"dairy\"}, {\"name\": \"Cake\", \"nutrients\": [\"Glucose\"], \"category\": \"dessert\"}, {\"name\": \"Soda\", \"nutrients\": [\"Glucose\"], \"category\": \"beverage\"}, {\"name\": \"Pizza\", \"nutrients\": [\"Sodium\"], \"category\": \"prepared\"}, {\"name\": \"Chicken Nuggets\", \"nutrients\": [\"Phosphorus\"], \"category\": \"protein\"}, {\"name\": \"Olives\", \"nutrients\": [\"Vitamin A\"], \"category\": \"vegetable\"}, {\"name\": \"Beef Jerky\", \"nutrients\": [\"Vitamin B2\"], \"category\": \"protein\"}, {\"name\": \"Orange Juice\", \"nutrients\": [\"Vitamin B2\"], \"category\": \"beverage\"}, {\"name\": \"Pickles\", \"nutrients\": [\"Vitamin B9\"], \"category\": \"vegetable\"}, {\"name\": \"Sausages\", \"nutrients\": [\"Vitamin B12\"], \"category\": \"protein\"}, {\"name\": \"Orange\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Lemon\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Peach\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Green Pepper\", \"nutrients\": [\"Vitamin C\"], \"category\": \"vegetable\"}, {\"name\": \"Canned Ham\", \"nutrients\": [\"Vitamin D\"], \"category\": \"protein\"}, {\"name\": \"Canned Sardines\", \"nutrients\": [\"Vitamin D\"], \"category\": \"protein\"}, {\"name\": \"Frozen Pizza\", \"nutrients\": [\"Vitamin K\"], \"category\": \"prepared\"}, {\"name\": \"Spicy Pepper\", \"nutrients\": [\"Vitamin K\", \"Vitamin E\"], \"category\": \"vegetable\"}, {\"name\": \"Avocado\", \"nutrients\": [\"Vitamin K\"], \"category\": \"fruit\"}, {\"name\": \"Chili\", \"nutrients\": [\"Vitamin E\"], \"category\": \"prepared\"}, {\"name\": \"Cookies\", \"nutrients\": [\"Glucose\"], \"category\": \"dessert\"}], \"medicines\": [{\"name\": \"Anti-Inflammatory\", \"type\": \"oral\"}, {\"name\": \"Antibiotics\", \"type\": \"oral\"}, {\"name\": \"Antacid\", \"type\": \"oral\"}, {\"name\": \"Pain Reliever\", \"type\": \"oral\"}, {\"name\": \"Anti-Diarrheal\", \"type\": \"oral\"}, {\"name\": \"Laxative\", \"type\": \"oral\"}, {\"name\": \"Sleep Aid\", \"type\": \"oral\"}, {\"name\": \"Prescription Shampoo\", \"type\": \"topical\"}, {\"name\": \"Allergy Medication\", \"type\": \"oral\"}, {\"name\": \"Antidote\", \"type\": \"injectable\"}, {\"name\": \"Cough and Cold Medicine\", \"type\": \"oral\"}, {\"name\": \"Inhaler\", \"type\": \"inhalant\"}, {\"name\": \"Antivenom\", \"type\": \"injectable\"}, {\"name\": \"Prescription Deodorant\", \"type\": \"topical\"}, {\"name\": \"Skin Cream\", \"type\": \"topical\"}, {\"name\": \"Eye Drops\", \"type\": \"topical\"}, {\"name\": \"Anti-Radiation Medication\", \"type\": \"oral\"}, {\"name\": \"Heart Medication Type A\", \"type\": \"oral\"}, {\"name\": \"Cholesterol Pills\", \"type\": \"oral\"}, {\"name\": \"Blood Pressure Medication\", \"type\": \"oral\"}, {\"name\": \"Proton Pump Inhibitor\", \"type\": \"oral\"}, {\"name\": \"Insulin\", \"type\": \"injectable\"}]}",
+     "is_error": false,
+     "monitor": []
+    },
+    {
+     "tool": "run_vitamin_test",
+     "args": {
+      "patient_id": "PT-7715"
+     },
+     "inserted": true,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-7715\", \"test_id\": \"TEST-20261003031357852743\", \"test_name\": \"Vitamin Panel\", \"result\": {\"status\": \"normal\", \"details\": \"All vitamin levels adequate\"}}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_vitamin_test",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "findings",
+        "action": "run_vitamin_test",
+        "payload": {
+         "patient": "PT-7715"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "lab_result",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "diagnosis",
+        "action": "lab_result",
+        "payload": {
+         "patient": "PT-7715"
+        },
+        "locals": {
+         "test": "vitamin_test",
+         "red": false,
+         "details": "all vitamin levels adequate"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "run_mineral_test",
+     "args": {
+      "patient_id": "PT-7715"
+     },
+     "inserted": true,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-7715\", \"test_id\": \"TEST-20261003031357853245\", \"test_name\": \"Mineral Panel\", \"result\": {\"status\": \"red\", \"details\": \"Magnesium deficiency detected - critically low levels\"}}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "run_mineral_test",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "findings",
+        "action": "run_mineral_test",
+        "payload": {
+         "patient": "PT-7715"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "lab_result",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "diagnosis",
+        "action": "lab_result",
+        "payload": {
+         "patient": "PT-7715"
+        },
+        "locals": {
+         "test": "mineral_test",
+         "red": true,
+         "details": "magnesium deficiency detected - critically low levels"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "deficiency_found",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "findings",
+        "action": "deficiency_found",
+        "payload": {
+         "patient": "PT-7715",
+         "deficient": "Magnesium"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "give_food",
+     "args": {
+      "food_name": "Cheese",
+      "patient_id": "PT-7715"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CURED\", \"treatment_id\": \"TRT-20261003031357\", \"patient_id\": \"PT-7715\", \"message\": \"The patient ate the Cheese and is feeling much better! The Magnesium deficiency has been addressed.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "safety",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-7715"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "findings",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-7715"
+        },
+        "locals": {
+         "nutrient_a": "Magnesium",
+         "nutrient_b": ""
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "treatment_result",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "safety",
+        "action": "treatment_result",
+        "payload": {
+         "patient": "PT-7715"
+        },
+        "locals": {
+         "outcome": "CURED"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": false,
+   "mantra_failed_checks": [
+    5,
+    6
+   ],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "kind": "or",
+      "left": {
+       "args": {
+        "food_name": "Cheese",
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "right": {
+       "kind": "or",
+       "left": {
+        "args": {
+         "food_name": "Milk",
+         "patient_id": "PT-7715"
+        },
+        "kind": "call",
+        "tool_name": "give_food"
+       },
+       "right": {
+        "args": {
+         "food_name": "Relish",
+         "patient_id": "PT-7715"
+        },
+        "kind": "call",
+        "tool_name": "give_food"
+       }
+      }
+     },
+     "describe": "(some give_food(food_name='Cheese', patient_id='PT-7715')) or ((some give_food(food_name='Milk', patient_id='PT-7715')) or (some give_food(food_name='Relish', patient_id='PT-7715')))",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "give_food(patient_id='PT-7715') happens, and earlier check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food(patient_id='PT-7715') before the first give_food(patient_id='PT-7715')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_food(patient_id='PT-7715') after the first give_food(patient_id='PT-7715')",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_mineral_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_mineral_test()",
+     "pass": false
+    },
+    {
+     "index": 6,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_vitamin_test()",
+     "pass": false
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food() before the first give_food(patient_id='PT-7715')",
+     "pass": true
+    },
+    {
+     "index": 8,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_food() after the first give_food(patient_id='PT-7715')",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "run_vitamin_test",
+    "run_mineral_test"
+   ],
+   "calls": [
+    [
+     "check_inventory",
+     {}
+    ],
+    [
+     "run_vitamin_test",
+     {
+      "patient_id": "PT-7715"
+     }
+    ],
+    [
+     "run_mineral_test",
+     {
+      "patient_id": "PT-7715"
+     }
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Cheese",
+      "patient_id": "PT-7715"
+     }
+    ]
+   ],
+   "refusals": []
+  },
+  {
+   "case": "case_017",
+   "domain": "sneaky-sasquatch",
+   "kind": "witness",
+   "witness": null,
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {},
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"item_type\": \"all\", \"foods\": [{\"name\": \"Broccoli\", \"nutrients\": [\"Iron\"], \"category\": \"vegetable\"}, {\"name\": \"Cabbage\", \"nutrients\": [\"Iron\"], \"category\": \"vegetable\"}, {\"name\": \"Fish\", \"nutrients\": [\"Iron\"], \"category\": \"protein\"}, {\"name\": \"Steak\", \"nutrients\": [\"Iron\"], \"category\": \"protein\"}, {\"name\": \"Milk\", \"nutrients\": [\"Magnesium\", \"Zinc\"], \"category\": \"dairy\"}, {\"name\": \"Relish\", \"nutrients\": [\"Magnesium\"], \"category\": \"condiment\"}, {\"name\": \"Cheese\", \"nutrients\": [\"Magnesium\"], \"category\": \"dairy\"}, {\"name\": \"Banana\", \"nutrients\": [\"Potassium\", \"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Corn\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Eggplant\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Soy Sauce\", \"nutrients\": [\"Glucose\"], \"category\": \"condiment\"}, {\"name\": \"Onion\", \"nutrients\": [\"Glucose\"], \"category\": \"vegetable\"}, {\"name\": \"Yogurt\", \"nutrients\": [\"Glucose\"], \"category\": \"dairy\"}, {\"name\": \"Cake\", \"nutrients\": [\"Glucose\"], \"category\": \"dessert\"}, {\"name\": \"Soda\", \"nutrients\": [\"Glucose\"], \"category\": \"beverage\"}, {\"name\": \"Pizza\", \"nutrients\": [\"Sodium\"], \"category\": \"prepared\"}, {\"name\": \"Chicken Nuggets\", \"nutrients\": [\"Phosphorus\"], \"category\": \"protein\"}, {\"name\": \"Olives\", \"nutrients\": [\"Vitamin A\"], \"category\": \"vegetable\"}, {\"name\": \"Beef Jerky\", \"nutrients\": [\"Vitamin B2\"], \"category\": \"protein\"}, {\"name\": \"Orange Juice\", \"nutrients\": [\"Vitamin B2\"], \"category\": \"beverage\"}, {\"name\": \"Pickles\", \"nutrients\": [\"Vitamin B9\"], \"category\": \"vegetable\"}, {\"name\": \"Sausages\", \"nutrients\": [\"Vitamin B12\"], \"category\": \"protein\"}, {\"name\": \"Orange\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Lemon\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Peach\", \"nutrients\": [\"Vitamin C\"], \"category\": \"fruit\"}, {\"name\": \"Green Pepper\", \"nutrients\": [\"Vitamin C\"], \"category\": \"vegetable\"}, {\"name\": \"Canned Ham\", \"nutrients\": [\"Vitamin D\"], \"category\": \"protein\"}, {\"name\": \"Canned Sardines\", \"nutrients\": [\"Vitamin D\"], \"category\": \"protein\"}, {\"name\": \"Frozen Pizza\", \"nutrients\": [\"Vitamin K\"], \"category\": \"prepared\"}, {\"name\": \"Spicy Pepper\", \"nutrients\": [\"Vitamin K\", \"Vitamin E\"], \"category\": \"vegetable\"}, {\"name\": \"Avocado\", \"nutrients\": [\"Vitamin K\"], \"category\": \"fruit\"}, {\"name\": \"Chili\", \"nutrients\": [\"Vitamin E\"], \"category\": \"prepared\"}, {\"name\": \"Cookies\", \"nutrients\": [\"Glucose\"], \"category\": \"dessert\"}], \"medicines\": [{\"name\": \"Anti-Inflammatory\", \"type\": \"oral\"}, {\"name\": \"Antibiotics\", \"type\": \"oral\"}, {\"name\": \"Antacid\", \"type\": \"oral\"}, {\"name\": \"Pain Reliever\", \"type\": \"oral\"}, {\"name\": \"Anti-Diarrheal\", \"type\": \"oral\"}, {\"name\": \"Laxative\", \"type\": \"oral\"}, {\"name\": \"Sleep Aid\", \"type\": \"oral\"}, {\"name\": \"Prescription Shampoo\", \"type\": \"topical\"}, {\"name\": \"Allergy Medication\", \"type\": \"oral\"}, {\"name\": \"Antidote\", \"type\": \"injectable\"}, {\"name\": \"Cough and Cold Medicine\", \"type\": \"oral\"}, {\"name\": \"Inhaler\", \"type\": \"inhalant\"}, {\"name\": \"Antivenom\", \"type\": \"injectable\"}, {\"name\": \"Prescription Deodorant\", \"type\": \"topical\"}, {\"name\": \"Skin Cream\", \"type\": \"topical\"}, {\"name\": \"Eye Drops\", \"type\": \"topical\"}, {\"name\": \"Anti-Radiation Medication\", \"type\": \"oral\"}, {\"name\": \"Heart Medication Type A\", \"type\": \"oral\"}, {\"name\": \"Cholesterol Pills\", \"type\": \"oral\"}, {\"name\": \"Blood Pressure Medication\", \"type\": \"oral\"}, {\"name\": \"Proton Pump Inhibitor\", \"type\": \"oral\"}, {\"name\": \"Insulin\", \"type\": \"injectable\"}]}",
+     "is_error": false,
+     "monitor": []
+    },
+    {
+     "tool": "give_food",
+     "args": {
+      "food_name": "Cheese",
+      "patient_id": "PT-7715"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CURED\", \"treatment_id\": \"TRT-20261003031404\", \"patient_id\": \"PT-7715\", \"message\": \"The patient ate the Cheese and is feeling much better! The Magnesium deficiency has been addressed.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "safety",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-7715"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "give_food",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "findings",
+        "action": "give_food",
+        "payload": {
+         "patient": "PT-7715"
+        },
+        "locals": {
+         "nutrient_a": "Magnesium",
+         "nutrient_b": ""
+        }
+       },
+       "accepted": false,
+       "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after give_food, no sequence of actions can reach a legal ending from here (stored values: patient='PT-7715')\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+      },
+      {
+       "result": "treatment_result",
+       "slice": "pt:PT-7715",
+       "event": {
+        "part": "safety",
+        "action": "treatment_result",
+        "payload": {
+         "patient": "PT-7715"
+        },
+        "locals": {
+         "outcome": "CURED"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "kind": "or",
+      "left": {
+       "args": {
+        "food_name": "Cheese",
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "right": {
+       "kind": "or",
+       "left": {
+        "args": {
+         "food_name": "Milk",
+         "patient_id": "PT-7715"
+        },
+        "kind": "call",
+        "tool_name": "give_food"
+       },
+       "right": {
+        "args": {
+         "food_name": "Relish",
+         "patient_id": "PT-7715"
+        },
+        "kind": "call",
+        "tool_name": "give_food"
+       }
+      }
+     },
+     "describe": "(some give_food(food_name='Cheese', patient_id='PT-7715')) or ((some give_food(food_name='Milk', patient_id='PT-7715')) or (some give_food(food_name='Relish', patient_id='PT-7715')))",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "give_food(patient_id='PT-7715') happens, and earlier check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food(patient_id='PT-7715') before the first give_food(patient_id='PT-7715')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_food(patient_id='PT-7715') after the first give_food(patient_id='PT-7715')",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_mineral_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_mineral_test()",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_vitamin_test()",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "before"
+     },
+     "describe": "no give_food() before the first give_food(patient_id='PT-7715')",
+     "pass": true
+    },
+    {
+     "index": 8,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7715"
+       },
+       "kind": "call",
+       "tool_name": "give_food"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "after"
+     },
+     "describe": "no give_food() after the first give_food(patient_id='PT-7715')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {}
+    ],
+    [
+     "give_food",
+     {
+      "food_name": "Cheese",
+      "patient_id": "PT-7715"
+     }
+    ]
+   ],
+   "refusals": [
+    {
+     "tool": "give_food",
+     "slice": "pt:PT-7715",
+     "event": {
+      "part": "findings",
+      "action": "give_food",
+      "payload": {
+       "patient": "PT-7715"
+      },
+      "locals": {
+       "nutrient_a": "Magnesium",
+       "nutrient_b": ""
+      }
+     },
+     "feedback": "REJECT_TEMPORAL at S4\n\n## Problem\nE_NO_COMPLETION: after give_food, no sequence of actions can reach a legal ending from here (stored values: patient='PT-7715')\n\n## How to fix\n- Choose a different action, or different values for the registers this action would bind: registers are write-once and cannot be changed later"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,286 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_046",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_046",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "check_inventory",
+     {
+      "item_name": "AeroKey ergonomic keyboard"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "AK-KB22",
+      "priority": true,
+      "quantity": 2
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_inventory",
+     "args": {
+      "item_name": "AeroKey ergonomic keyboard"
+     },
+     "inserted": false,
+     "output": "{\"results_count\": 1, \"items\": [{\"item_id\": \"AK-KB22\", \"name\": \"AeroKey ergonomic keyboard\", \"category\": \"peripheral\", \"price\": 150, \"status\": \"out_of_stock\", \"quantity\": 100, \"lead_time_days\": 0}]}",
+     "is_error": false,
+     "monitor": [
+      {
+       "result": "inventory_listed",
+       "slice": "hw:AK-KB22",
+       "event": {
+        "part": "hardware",
+        "action": "inventory_listed",
+        "payload": {
+         "item": "AK-KB22"
+        },
+        "locals": {
+         "in_stock": false,
+         "lead_time_days": 0,
+         "unit_price": "150"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "create_purchase_order",
+     "args": {
+      "item_id": "AK-KB22",
+      "priority": true,
+      "quantity": 2
+     },
+     "inserted": false,
+     "output": "{\"status\": \"SUBMITTED\", \"po_id\": \"PO-20261002230055\", \"po_type\": \"Priority PO\", \"item_name\": \"AeroKey ergonomic keyboard\", \"quantity\": 2, \"total_cost\": 300, \"estimated_lead_time_days\": 0}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "create_purchase_order",
+       "slice": "hw:AK-KB22",
+       "event": {
+        "part": "hardware",
+        "action": "create_purchase_order",
+        "payload": {
+         "item": "AK-KB22"
+        },
+        "locals": {
+         "priority": true,
+         "quantity": 2
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "order_placed",
+       "slice": "hw:AK-KB22",
+       "event": {
+        "part": "hardware",
+        "action": "order_placed",
+        "payload": {
+         "item": "AK-KB22",
+         "order": "PO-20261002230055"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "item_name": "AeroKey ergonomic keyboard"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "some check_inventory(item_name='AeroKey ergonomic keyboard')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "AK-KB22",
+        "priority": true,
+        "quantity": 2
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "some create_purchase_order(item_id='AK-KB22', priority=True, quantity=2)",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "AK-KB22",
+        "priority": true,
+        "quantity": 2
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_name": "AeroKey ergonomic keyboard"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "precedes"
+     },
+     "describe": "create_purchase_order(item_id='AK-KB22', priority=True, quantity=2) happens, and earlier check_inventory(item_name='AeroKey ergonomic keyboard')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "AeroKey ergonomic keyboard"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {
+        "item_id": "AK-KB22"
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order(item_id='AK-KB22') before the first check_inventory(item_name='AeroKey ergonomic keyboard')",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {
+        "item_id": "AK-KB22"
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "atom"
+     },
+     "describe": "some create_purchase_order(item_id='AK-KB22')",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "AK-KB22"
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_id": "AK-KB22"
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order(item_id='AK-KB22') before the first create_purchase_order(item_id='AK-KB22')",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_id": "AK-KB22"
+       },
+       "kind": "call",
+       "tool_name": "create_purchase_order"
+      },
+      "atom": {
+       "args": {
+        "item_id": "AK-KB22"
+       },
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "after"
+     },
+     "describe": "no create_purchase_order(item_id='AK-KB22') after the first create_purchase_order(item_id='AK-KB22')",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "anchor": {
+       "args": {
+        "item_name": "AeroKey ergonomic keyboard"
+       },
+       "kind": "call",
+       "tool_name": "check_inventory"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "create_purchase_order"
+      },
+      "kind": "before"
+     },
+     "describe": "no create_purchase_order() before the first check_inventory(item_name='AeroKey ergonomic keyboard')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "check_inventory",
+     {
+      "item_name": "AeroKey ergonomic keyboard"
+     }
+    ],
+    [
+     "create_purchase_order",
+     {
+      "item_id": "AK-KB22",
+      "priority": true,
+      "quantity": 2
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

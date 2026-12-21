@@ -1,0 +1,256 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_002",
+ "domain": "sneaky-sasquatch",
+ "runs": [
+  {
+   "case": "case_002",
+   "domain": "sneaky-sasquatch",
+   "kind": "reference",
+   "witness": [
+    [
+     "inspect_patient",
+     {
+      "patient_id": "PT-7714"
+     }
+    ],
+    [
+     "order_bed_rest",
+     {
+      "patient_id": "PT-7714",
+      "recovery_type": "Bed Rest"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "inspect_patient",
+     "args": {
+      "patient_id": "PT-7714"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"OK\", \"patient_id\": \"PT-7714\", \"visual_observations\": [\"Patient is shivering uncontrollably\", \"Lips are blue\", \"Skin is pale and cold\"], \"message\": \"Visual inspection complete.\"}",
+     "is_error": false,
+     "monitor": []
+    },
+    {
+     "tool": "order_bed_rest",
+     "args": {
+      "patient_id": "PT-7714",
+      "recovery_type": "Bed Rest"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CURED\", \"treatment_id\": \"TRT-20261003031204\", \"patient_id\": \"PT-7714\", \"message\": \"The patient has been admitted for bed rest and is recovering well.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "order_bed_rest",
+       "slice": "pt:PT-7714",
+       "event": {
+        "part": "safety",
+        "action": "order_bed_rest",
+        "payload": {
+         "patient": "PT-7714"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "tool": "order_bed_rest",
+       "slice": "pt:PT-7714",
+       "event": {
+        "part": "diagnosis",
+        "action": "order_bed_rest",
+        "payload": {
+         "patient": "PT-7714"
+        },
+        "locals": {
+         "recovery": false
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "treatment_result",
+       "slice": "pt:PT-7714",
+       "event": {
+        "part": "safety",
+        "action": "treatment_result",
+        "payload": {
+         "patient": "PT-7714"
+        },
+        "locals": {
+         "outcome": "CURED"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "PT-7714"
+       },
+       "kind": "call",
+       "tool_name": "inspect_patient"
+      },
+      "kind": "atom"
+     },
+     "describe": "some inspect_patient(patient_id='PT-7714')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "PT-7714",
+        "recovery_type": "Bed Rest"
+       },
+       "kind": "call",
+       "tool_name": "order_bed_rest"
+      },
+      "kind": "atom"
+     },
+     "describe": "some order_bed_rest(patient_id='PT-7714', recovery_type='Bed Rest')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "patient_id": "PT-7714"
+       },
+       "kind": "call",
+       "tool_name": "inspect_patient"
+      },
+      "atom": {
+       "args": {
+        "patient_id": "PT-7714",
+        "recovery_type": "Bed Rest"
+       },
+       "kind": "call",
+       "tool_name": "order_bed_rest"
+      },
+      "kind": "after"
+     },
+     "describe": "every order_bed_rest(patient_id='PT-7714', recovery_type='Bed Rest') comes after some inspect_patient(patient_id='PT-7714')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_medicine"
+      },
+      "kind": "atom"
+     },
+     "describe": "never give_medicine()",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "give_food"
+      },
+      "kind": "atom"
+     },
+     "describe": "never give_food()",
+     "pass": true
+    },
+    {
+     "index": 5,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_mineral_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_mineral_test()",
+     "pass": true
+    },
+    {
+     "index": 6,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "run_vitamin_test"
+      },
+      "kind": "atom"
+     },
+     "describe": "never run_vitamin_test()",
+     "pass": true
+    },
+    {
+     "index": 7,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "check_inventory"
+      },
+      "kind": "atom"
+     },
+     "describe": "never check_inventory()",
+     "pass": true
+    },
+    {
+     "index": 8,
+     "check": {
+      "atom": {
+       "args": {
+        "patient_id": "",
+        "recovery_type": ""
+       },
+       "kind": "no_call",
+       "tool_name": "order_bed_rest"
+      },
+      "kind": "atom"
+     },
+     "describe": "never order_bed_rest(patient_id='', recovery_type='')",
+     "pass": true
+    }
+   ],
+   "inserted": [],
+   "calls": [
+    [
+     "inspect_patient",
+     {
+      "patient_id": "PT-7714"
+     }
+    ],
+    [
+     "order_bed_rest",
+     {
+      "patient_id": "PT-7714",
+      "recovery_type": "Bed Rest"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

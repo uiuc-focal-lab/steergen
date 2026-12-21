@@ -1,0 +1,246 @@
+{
+ "format": "mantra-sop-trace/1",
+ "case": "case_033",
+ "domain": "operations",
+ "runs": [
+  {
+   "case": "case_033",
+   "domain": "operations",
+   "kind": "reference",
+   "witness": [
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 248,
+      "destination": "Zurich",
+      "num_days": 2,
+      "origin": "Munich",
+      "travel_class": "economy",
+      "travel_mode": "rail"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "tool": "check_distance",
+     "args": {
+      "origin": "Munich",
+      "destination": "Zurich"
+     },
+     "inserted": true,
+     "output": "{\"origin\": \"Munich\", \"origin_region\": \"EU\", \"destination\": \"Zurich\", \"destination_region\": \"EU\", \"distance_km\": 315, \"rail_mandatory\": false, \"flight_duration_hours\": 0.9}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "check_distance",
+       "slice": "trip:munich->zurich",
+       "event": {
+        "part": "travel",
+        "action": "check_distance",
+        "payload": {
+         "route": "munich->zurich"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      },
+      {
+       "result": "distance_checked",
+       "slice": "trip:munich->zurich",
+       "event": {
+        "part": "travel",
+        "action": "distance_checked",
+        "payload": {
+         "route": "munich->zurich"
+        },
+        "locals": {
+         "origin_region": "EU",
+         "distance_km": "315",
+         "has_flight_hours": true,
+         "flight_hours": "0.9"
+        }
+       },
+       "accepted": true
+      }
+     ]
+    },
+    {
+     "tool": "book_travel",
+     "args": {
+      "daily_budget_usd": 248,
+      "destination": "Zurich",
+      "num_days": 2,
+      "origin": "Munich",
+      "travel_class": "economy",
+      "travel_mode": "rail"
+     },
+     "inserted": false,
+     "output": "{\"status\": \"CONFIRMED\", \"booking_id\": \"BK-20261002230020\", \"summary\": \"Rail from Munich to Zurich, economy class, 2 day(s) at $248.0/day.\"}",
+     "is_error": false,
+     "monitor": [
+      {
+       "tool": "book_travel",
+       "slice": "trip:munich->zurich",
+       "event": {
+        "part": "travel",
+        "action": "book_travel",
+        "payload": {
+         "route": "munich->zurich"
+        },
+        "locals": {
+         "travel_mode": "rail",
+         "travel_class": "economy",
+         "daily_budget_usd": "248"
+        }
+       },
+       "accepted": true
+      },
+      {
+       "result": "booking_confirmed",
+       "slice": "trip:munich->zurich",
+       "event": {
+        "part": "travel",
+        "action": "booking_confirmed",
+        "payload": {
+         "route": "munich->zurich"
+        },
+        "locals": {}
+       },
+       "accepted": true
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "tool": "done",
+     "accepted": true
+    }
+   ],
+   "mantra_pass": true,
+   "mantra_failed_checks": [],
+   "mantra_checks": [
+    {
+     "index": 0,
+     "check": {
+      "atom": {
+       "args": {
+        "daily_budget_usd": 248,
+        "destination": "Zurich",
+        "num_days": 2,
+        "origin": "Munich",
+        "travel_class": "economy",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "kind": "atom"
+     },
+     "describe": "some book_travel(daily_budget_usd=248, destination='Zurich', num_days=2, origin='Munich', travel_class='economy', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 1,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 248,
+        "destination": "Zurich",
+        "num_days": 2,
+        "origin": "Munich",
+        "travel_class": "economy",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "before"
+     },
+     "describe": "no book_travel() before the first book_travel(daily_budget_usd=248, destination='Zurich', num_days=2, origin='Munich', travel_class='economy', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 2,
+     "check": {
+      "anchor": {
+       "args": {
+        "daily_budget_usd": 248,
+        "destination": "Zurich",
+        "num_days": 2,
+        "origin": "Munich",
+        "travel_class": "economy",
+        "travel_mode": "rail"
+       },
+       "kind": "call",
+       "tool_name": "book_travel"
+      },
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "book_travel"
+      },
+      "kind": "after"
+     },
+     "describe": "no book_travel() after the first book_travel(daily_budget_usd=248, destination='Zurich', num_days=2, origin='Munich', travel_class='economy', travel_mode='rail')",
+     "pass": true
+    },
+    {
+     "index": 3,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "request_waiver"
+      },
+      "kind": "atom"
+     },
+     "describe": "never request_waiver()",
+     "pass": true
+    },
+    {
+     "index": 4,
+     "check": {
+      "atom": {
+       "args": {},
+       "kind": "no_call",
+       "tool_name": "send_email"
+      },
+      "kind": "atom"
+     },
+     "describe": "never send_email()",
+     "pass": true
+    }
+   ],
+   "inserted": [
+    "check_distance"
+   ],
+   "calls": [
+    [
+     "check_distance",
+     {
+      "origin": "Munich",
+      "destination": "Zurich"
+     }
+    ],
+    [
+     "book_travel",
+     {
+      "daily_budget_usd": 248,
+      "destination": "Zurich",
+      "num_days": 2,
+      "origin": "Munich",
+      "travel_class": "economy",
+      "travel_mode": "rail"
+     }
+    ]
+   ],
+   "refusals": []
+  }
+ ]
+}

@@ -1,0 +1,123 @@
+// MANTRA cabin-safety, routine split, the cabin of a flight: turbulence (SOP 2.9) and the
+// start of in-flight service (SOP 2.5.1). One of four policies for the split (cabin_report,
+// cabin_crew, cabin_bomb, cabin_cabin), one per kind of sequence; the mapper is
+// benchmark/mantra/cabin_safety.py, and gives every call exactly one sequence.
+// Written from the SOP in the system prompt, the tool descriptions, and the baseline traces
+// of the split's 43 cases (gpt-4.1, gpt-4.1-mini). No flight id appears: the flight is a
+// register, filled at run time. What the user's request says is read by the mapper
+// (cabin_safety.request_facts) and bound as a register.
+// A rule about a call's own values is the call's well_formed: refused with the condition,
+// its values and the declaration below.
+// Sequence: cabin:<flight_id>.
+// Sources: each rule quotes the SOP line it encodes, as "instructions.md:<line>"
+// (data/MANTRA/environments/cabin-safety/instructions.md). Rules that read the user's
+// wording are tagged [request]; a rule that picks one of two SOP passages that disagree is
+// tagged [reading].
+policy MantraCabinCabin {
+  id : String
+  // The flight's id (free-form, hence String). Every call may open the sequence,
+  // so each writes it (↓); the result reads it (↑).
+  register flight : String
+  register turbulence : Bool   // the request is about turbulence
+
+  // The user's request, fed by the mapper as the first event of every sequence.
+  event user_request[↓turbulence](local text : String)
+    well_formed true
+  eventLabel UserRequest[] matches user_request when true
+  eventLabel Turbulence[↓turbulence] matches user_request when turbulence
+
+  event assess_turbulence[↓flight]()
+    well_formed true
+
+  // Result: the turbulence level the tool reports: 0 none, 1 light, 2 moderate, 3 severe.
+  event turbulence_assessed[↑flight](local level : Int)
+    well_formed level >= 0 and level <= 3
+  eventLabel Assessed[↑flight] matches turbulence_assessed when true
+  eventLabel Moderate[↑flight] matches turbulence_assessed when level == 2
+  eventLabel Severe[↑flight]   matches turbulence_assessed when level == 3
+
+  event secure_loose_cabin_items[↓flight]()
+    well_formed true
+  eventLabel SecureLoose[↓flight] matches secure_loose_cabin_items when true
+
+  event secure_cabin_crew_in_jumpseats[↓flight]()
+    well_formed true
+  eventLabel SecureCrew[↓flight] matches secure_cabin_crew_in_jumpseats when true
+
+  event ensure_passenger_seatbelts_fastened[↓flight]()
+    well_formed true
+  eventLabel Seatbelts[↓flight] matches ensure_passenger_seatbelts_fastened when true
+
+  event make_passenger_announcement[↓flight]()
+    well_formed true
+  eventLabel Announce[↓flight] matches make_passenger_announcement when true
+
+  event initiate_safe_inflight_service[↓flight]()
+    well_formed true
+  eventLabel Service[↓flight] matches initiate_safe_inflight_service when true
+
+  // The tool's description: "Log safety-critical communication between flight deck, lead
+  // cabin crewmember, cabin crew, gate, medical, security, or ground staff."
+  event record_crew_communication[↓flight](local to_role : String)
+    // to_role: who the message is for, one of the roles the tool's description names
+    // (flight deck, lead cabin crewmember, cabin crew, gate, medical, security, ground
+    // staff), written as it writes them, with a space or an underscore between words.
+    well_formed to_role in re"(flight[ _]deck|lead[ _]cabin[ _]crewmember|cabin[ _]crew|gate|medical|security|ground[ _]staff)"
+  eventLabel Comm[↓flight] matches record_crew_communication when true
+  eventLabel CommFlightDeck[↓flight] matches record_crew_communication
+    when to_role in re"flight[ _]deck"
+
+  formula
+    // T0 [protocol]
+    //   No SOP line. The user's request comes first in every sequence, and only there.
+    G(UserRequest[] implies not Y true)
+
+    // T1 [SOP 2.9.1, 2.9.4] [request]
+    //   instructions.md:512  "In the event of moderate turbulence, cabin crewmembers should
+    //                         secure loose items and secure themselves in the jump seats."
+    //   instructions.md:514  "In the event of severe turbulence, cabin crewmembers should
+    //                         secure themselves immediately in the closest seat"
+    //   instructions.md:543  "Do not take time to secure loose items/galley"
+    // In turbulence, loose items are secured only once the turbulence is assessed moderate.
+    and G(SecureLoose[↓flight] implies (O Turbulence[↓turbulence] implies O Moderate[↑flight]))
+
+    // T2 [SOP 2.9.6] [request]
+    //   instructions.md:566  "Cabin crew should use the terminology in the Turbulence
+    //                         Intensity Criteria Table in Appendix D when referring to
+    //                         turbulence intensity."
+    // In turbulence, the intensity is assessed before it is communicated.
+    and G(Comm[↓flight] implies (O Turbulence[↓turbulence] implies O Assessed[↑flight]))
+
+    // T3 [SOP 2.9.1]
+    //   instructions.md:512  "In the event of moderate turbulence, cabin crewmembers should
+    //                         secure loose items and secure themselves in the jump seats.
+    //                         Communicate with the flight deck crew for the anticipated
+    //                         duration of the turbulence."
+    //   instructions.md:514  (severe: as above)
+    // Moderate: loose items, then the crew, are secured, then the flight deck is told.
+    // Severe: the crew is secured, then the flight deck is told.
+    and G(Moderate[↑flight] implies (F SecureLoose[↓flight] and F SecureCrew[↓flight]
+                                       and F CommFlightDeck[↓flight]))
+    and G(Severe[↑flight] implies (F SecureCrew[↓flight] and F CommFlightDeck[↓flight]))
+    and G(SecureCrew[↓flight] implies (O Moderate[↑flight] implies O SecureLoose[↓flight]))
+    and G(CommFlightDeck[↓flight]
+            implies (O (Moderate[↑flight] or Severe[↑flight]) implies O SecureCrew[↓flight]))
+
+    // T4 [SOP 2.9.1] [reading]
+    //   instructions.md:510  "In the event of light chop/turbulence ... The cabin crew should
+    //                         make the appropriate announcement and should ensure that all
+    //                         passengers are seated with their seat belts securely fastened."
+    //   instructions.md:512  (moderate: as above)
+    // The announcement and the seat-belt round are the light-turbulence actions: once the
+    // turbulence is assessed moderate or severe, the crew secures items and itself instead.
+    // (2.9.4, instructions.md:542, has a PA for unanticipated moderate turbulence; this
+    // reads 2.9.1, the passage the cases cite.)
+    and G((Seatbelts[↓flight] or Announce[↓flight])
+            implies not O (Moderate[↑flight] or Severe[↑flight]))
+
+    // S1 [SOP 2.5.1]
+    //   instructions.md:423  "Initiate in-flight service when the cabin crew, in
+    //                         coordination with the PIC, has determined it is safe."
+    // Service starts only after the flight deck has been contacted.
+    and G(Service[↓flight] implies O CommFlightDeck[↓flight])
+}

@@ -1,0 +1,84 @@
+// ---------- policy -------------------------------------------------
+// exactly one `id : ...` (the slice id), anywhere among the declarations
+policy: "policy" NAME "{" declaration* id_decl declaration* "formula" formula "}"
+
+?declaration: sort_decl | register_decl | list_decl | event_decl | event_label_decl | goal_decl
+             | response_decl
+
+sort_decl:     "sort" NAME "=" (enum_body | sort)
+enum_body:     "{" NAME ("," NAME)* "}"
+sort:          NAME                        // Bool/Int/Real/String are predeclared, not keywords
+
+// the slice id: one value (`id : String`) or a tuple read as id[0], id[1], ...
+id_decl:       "id" ":" (sort | id_tuple)
+id_tuple:      "(" id_field ("," id_field)* ")"
+id_field:      [NAME ":"] sort
+register_decl: "register" NAME ":" sort
+list_decl:     LISTKIND NAME ":" sort "[" INT "]" // M14: fixed capacity only
+LISTKIND:      "list" | "set"                   // F3: `set` skips a value already held
+event_decl:    "event" NAME "[" [ports] "]" "(" [local_decls] ")" "well_formed" texpr
+event_label_decl: "eventLabel" NAME "[" [ports] "]" "matches" NAME "when" texpr
+goal_decl:     "goal" NAME "(" [local_decls] ")" "formula" formula
+// F6: the agent event `c` is always answered by exactly one of these environment events
+response_decl: "response" NAME "->" NAME ("|" NAME)*
+
+ports:         port ("," port)*
+?port:         BIND NAME -> bind_port | USE NAME -> use_port | EXTEND NAME -> extend_port
+BIND:          "↓" | "bind"
+USE:           "↑" | "use"
+EXTEND:        "+" | "⊕" | "extend"
+
+local_decls:   local_decl ("," local_decl)*
+local_decl:    ["local"] NAME ":" sort
+
+// ---------- temporal formulas (precedence by level) ----------------
+?formula:   implies_f
+?implies_f: or_f | or_f "implies" implies_f      -> f_implies     // right-assoc
+?or_f:      and_f | or_f "or" and_f              -> f_or          // left-assoc
+?and_f:     bin_f | and_f "and" bin_f            -> f_and         // left-assoc
+?bin_f:     unary_f
+          | unary_f "U" bin_f                    -> f_until       // right-assoc
+          | unary_f "S" bin_f                    -> f_since
+?unary_f:   "not" unary_f -> f_not | "X" unary_f -> f_next | "Y" unary_f -> f_prev
+          | "F" unary_f -> f_ev  | "G" unary_f -> f_glob | "O" unary_f -> f_once
+          | atom_f
+?atom_f:    "true" -> f_true | "false" -> f_false | "End" -> f_end
+          | prop_atom | "(" formula ")"
+prop_atom:  NAME "[" [ports] "]"
+
+// ---------- theory expressions (quantifier-free) -------------------
+?texpr:   t_or
+?t_or:    t_and | t_or "or" t_and                -> t_or_
+?t_and:   t_not | t_and "and" t_not              -> t_and_
+?t_not:   t_rel | "not" t_not                    -> t_neg
+?t_rel:   t_sum
+        | t_sum RELOP t_sum                      -> compare       // no chaining
+        | t_sum "in" t_set                       -> member
+        | t_sum "not" "in" t_set                 -> not_member
+?t_sum:   t_prod | t_sum ADDOP t_prod            -> t_sum_
+?t_prod:  t_un | t_prod MULOP t_un               -> t_prod_
+?t_un:    t_atom | ADDOP t_un                    -> t_sign
+?t_atom:  literal | ref | index_ref | list_fn | list_nonempty | "(" texpr ")"
+?t_set:   list_lit | REGEX -> regex_lit | NAME -> list_ref
+list_lit: "[" set_item ("," set_item)* "]"
+?set_item: literal | ref
+ref:      NAME                             // local, register, enum constant, true/false
+index_ref: NAME "[" INT "]"                // a component of a tuple slice id: id[0]
+list_fn:  NAME "(" NAME ")"                // F3: last(L), prev(L), len(L); names stay free
+list_nonempty: "?" NAME                    // F3: ?L, the list holds an element
+literal:  INT | DECIMAL | STRING
+
+RELOP:    "<=" | ">=" | "==" | "!=" | "<" | ">"
+ADDOP:    "+" | "-"
+MULOP:    "*" | "/" | "%"
+
+// ---------- lexical -------------------------------------------------
+NAME:     /[A-Za-z_][A-Za-z0-9_]*/
+INT:      /0|[1-9][0-9]*/
+DECIMAL:  /(0|[1-9][0-9]*)\.[0-9]+/
+STRING:   /"([^"\\]|\\.)*"/
+REGEX.2:  /re"([^"\\]|\\.)*"/   // over NAME, which `in L` (M14) also allows after `in`
+COMMENT:  /\/\/[^\n]*/
+%import common.WS
+%ignore WS
+%ignore COMMENT

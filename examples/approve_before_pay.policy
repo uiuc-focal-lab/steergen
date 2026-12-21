@@ -1,0 +1,22 @@
+// A past-fragment policy: a payment is only legal if an approval has already happened.
+// `O` is a past operator, so this compiles through the MONA past monitor and the product.
+policy ApproveBeforePay {
+  id : String
+  register account : String
+
+  event Approve[↓account]()
+    well_formed account in re"acct-[0-9]+"
+
+  eventLabel Approve[↓account]
+    matches Approve
+    when true
+
+  event Pay[↑account](local amount : Int)
+    well_formed amount > 0
+
+  eventLabel Pay[↑account]
+    matches Pay
+    when true
+
+  formula G(Pay[↑account] implies O Approve[↓account])
+}
