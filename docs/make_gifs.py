@@ -4,6 +4,10 @@ docs/how_it_works.gif (the pipeline, animated).
     PYTHONPATH=. python docs/make_gifs.py
 
 Needs Pillow and a monospace font (Menlo on macOS, else DejaVu Sans Mono).
+
+Frames are drawn at `SCALE` times their layout size, so text stays sharp on high-density
+screens when the README shows them at layout size, and every frame is mapped, without
+dithering, onto one 256-colour palette taken from the last frame (which shows every colour).
 """
 
 from __future__ import annotations
@@ -25,13 +29,58 @@ GREEN, RED, CYAN, YELLOW = (80, 214, 140), (255, 92, 110), (86, 200, 255), (255,
 MAGENTA, ORANGE, BLUE, PURPLE = (232, 110, 240), (255, 150, 70), (90, 140, 255), (170, 120, 255)
 TRACE = [BLUE, ORANGE, PURPLE]
 QCOLOR = {"Q1": GREEN, "Q2": RED, "Q3": CYAN}
+#: Pixels per layout unit. Coordinates in this file are layout units.
+SCALE = 2
+
+
+class Draw:
+    """`ImageDraw.Draw` in layout units: every coordinate, width and radius times SCALE."""
+
+    def __init__(self, image):
+        self.d = ImageDraw.Draw(image)
+
+    @staticmethod
+    def _xy(xy):
+        return [round(v * SCALE) for pt in xy for v in (pt if isinstance(pt, tuple) else (pt,))]
+
+    def text(self, xy, text, **kw):
+        self.d.text(tuple(self._xy([xy])), text, **kw)
+
+    def multiline_text(self, xy, text, spacing=4, **kw):
+        self.d.multiline_text(tuple(self._xy([xy])), text, spacing=spacing * SCALE, **kw)
+
+    def rectangle(self, xy, **kw):
+        self.d.rectangle(self._xy(xy), **kw)
+
+    def rounded_rectangle(self, xy, radius, width=1, **kw):
+        self.d.rounded_rectangle(self._xy(xy), radius * SCALE, width=width * SCALE, **kw)
+
+    def ellipse(self, xy, **kw):
+        self.d.ellipse(self._xy(xy), **kw)
+
+    def line(self, xy, width=1, **kw):
+        self.d.line(self._xy(xy), width=width * SCALE, **kw)
+
+    def polygon(self, xy, **kw):
+        self.d.polygon(self._xy(xy), **kw)
+
+
+def canvas(w: float, h: float):
+    image = Image.new("RGB", (round(w * SCALE), round(h * SCALE)), BG)
+    return image, Draw(image)
+
+
+def width(f, text: str) -> float:
+    """The width of `text` in layout units."""
+    return f.getbbox(text)[2] / SCALE
 
 
 def font(size: int, bold: bool = False):
     for path in FONTS:
         if Path(path).exists():
             try:
-                return ImageFont.truetype(path, size, index=1 if bold and path.endswith("ttc")
+                return ImageFont.truetype(path, size * SCALE,
+                                          index=1 if bold and path.endswith("ttc")
                                           else 0)
             except OSError:
                 continue
@@ -39,10 +88,12 @@ def font(size: int, bold: bool = False):
 
 
 def save(frames, durations, out: Path) -> None:
-    pal = [f.convert("P", palette=Image.ADAPTIVE, colors=128) for f in frames]
+    palette = frames[-1].quantize(256, method=Image.Quantize.MEDIANCUT)
+    pal = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     pal[0].save(out, save_all=True, append_images=pal[1:], duration=durations, loop=0,
                 optimize=True)
-    print(f"wrote {out.relative_to(ROOT)}: {len(frames)} frames, "
+    print(f"wrote {out.relative_to(ROOT)}: {frames[0].size[0]}x{frames[0].size[1]}, "
+          f"{len(frames)} frames, "
           f"{sum(durations) / 1000:.0f} s, {out.stat().st_size // 1024} KB")
 
 
@@ -54,13 +105,13 @@ def demo_gif(out: Path) -> None:
                           env={**os.environ, "PYTHONPATH": str(ROOT)}).stdout
     lines = text.rstrip("\n").splitlines()
     f, b = font(14), font(14, bold=True)
-    cw, lh = f.getbbox("M")[2], 20
+    cw, lh = width(f, "M"), 20
     cols, rows, pad, top = 98, 26, 16, 34
     w, h = pad * 2 + cw * cols, top + pad + lh * rows
     cmd = "$ python examples/quickstart/demo.py"
 
     def badge(d, x, y, label, color):
-        tw = b.getbbox(label)[2]
+        tw = width(b, label)
         d.rounded_rectangle([x - 6, y - 1, x + tw + 6, y + lh - 3], 5, fill=color)
         d.text((x, y), label, font=b, fill=BG)
 
@@ -87,6 +138,9 @@ def demo_gif(out: Path) -> None:
         elif line.lstrip().startswith("→"):
             d.text((x + cw * 4, y), "→", font=b, fill=MAGENTA)
             d.text((x + cw * 6, y), line.strip()[2:], font=f, fill=FG)
+        elif line.startswith("  ?"):
+            badge(d, x + cw * 2 + 6, y, "?", YELLOW)
+            d.text((x + cw * 6, y), line[8:], font=b, fill=YELLOW)
         elif line.startswith("  why"):
             d.text((x + cw * 2, y), "why", font=b, fill=ORANGE)
             d.text((x + cw * 8, y), line[8:], font=f, fill=FG)
@@ -108,13 +162,12 @@ def demo_gif(out: Path) -> None:
             d.text((x, y), line, font=f, fill=FG)
 
     def frame(shown: int, typed: int | None = None):
-        im = Image.new("RGB", (w, h), BG)
-        d = ImageDraw.Draw(im)
+        im, d = canvas(w, h)
         d.rectangle([0, 0, w, 24], fill=PANEL)
         for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
             d.ellipse([12 + i * 20, 7, 24 + i * 20, 19], fill=c)
         title = "steergen — steering an agent with a data-temporal policy"
-        d.text(((w - cw * len(title)) // 2, 4), title, font=f, fill=DIM)
+        d.text(((w - cw * len(title)) / 2, 4), title, font=f, fill=DIM)
         body = [cmd, ""] + lines[:shown]
         start = max(0, len(body) - rows)
         y = top
@@ -147,6 +200,8 @@ def demo_gif(out: Path) -> None:
             ms = 1600 if "REFUSE" in line else 520
         elif line.startswith("━━"):
             ms = 900
+        elif line.startswith("  ?"):
+            ms = 1500
         elif line.lstrip().startswith(("Q1", "Q2", "Q3")):
             ms = 1300
         elif line.startswith(("  why", "  note", "        ")):
@@ -196,8 +251,7 @@ def how_gif(out: Path) -> None:
         d.polygon(pts, fill=color if lit else DIM)
 
     def frame(step: int):
-        im = Image.new("RGB", (w, h), BG)
-        d = ImageDraw.Draw(im)
+        im, d = canvas(w, h)
         d.text((30, 22), "OFFLINE", font=b, fill=YELLOW)
         d.text((125, 23), "once per policy, then cached  ·  37 s for the paper's example",
                font=f, fill=DIM)

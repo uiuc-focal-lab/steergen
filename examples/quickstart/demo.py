@@ -14,6 +14,7 @@ from src import Steer
 
 LAPTOP = {"kind": "Laptop", "kbd": 0, "mouse": 0}
 WIDTH = 86
+ASKED: list[bool] = []
 
 
 def section(feedback: str, heading: str) -> list[str]:
@@ -40,6 +41,9 @@ def call(steer: Steer, user: str, tool: str, shown: str, **args) -> str:
     verdict = steer.check(tool, {"id": user, **args})
     mark = "✓ ALLOW" if verdict.allowed else "✗ REFUSE"
     print(f"agent ▸ {shown:<{WIDTH - 18}} {mark}")
+    if not verdict.allowed and not ASKED:
+        print("  ?     what should the model do now?")     # asked once, at the first refusal
+        ASKED.append(True)
     return verdict.feedback
 
 

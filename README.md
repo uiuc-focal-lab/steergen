@@ -1,7 +1,7 @@
 <h1 align="center">Don't Just Flag Errors, Show Models a Way Forward</h1>
 <h3 align="center">Steergen: Steering agents with data-temporal policies</h3>
 
-<p align="center"><img src="docs/demo.gif" alt="steergen steering an agent: three refused calls, each answered by one question" width="100%"></p>
+<p align="center"><img src="docs/demo.gif" alt="steergen steering an agent: three refused calls, each answered by one question" width="865"></p>
 
 ## Why steering?
 
@@ -32,7 +32,7 @@ values across calls, and steergen compiles them into automata. With these it can
 
 ## How it works
 
-<p align="center"><img src="docs/how_it_works.gif" alt="offline compilation, then a per-call check that allows or refuses with feedback" width="100%"></p>
+<p align="center"><img src="docs/how_it_works.gif" alt="offline compilation, then a per-call check that allows or refuses with feedback" width="900"></p>
 
 - **Offline, once per policy.** The policy's temporal formula is compiled to an automaton.
   The automaton's extendability and feedback tables are built with quantifier elimination
