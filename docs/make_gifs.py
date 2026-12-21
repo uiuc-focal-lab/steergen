@@ -155,6 +155,9 @@ def demo_gif(out: Path) -> None:
             cx = w - pad - cw * (len(chip) + 3)
             d.rounded_rectangle([cx, y, w - pad - cw, y + lh - 2], 6, fill=BG)
             d.text((cx + cw, y), chip, font=b, fill=GREEN)
+        elif line.startswith("✓ task completed"):
+            d.rounded_rectangle([pad - 4, y - 2, w - pad + 4, y + lh], 7, fill=GREEN)
+            d.text((x + 4, y), line, font=b, fill=BG)
         elif line.startswith(("offline", "online", "policy")):
             label, _, rest = line.partition("▸")
             badge(d, x + 6, y, label.strip(), YELLOW if label.startswith("o") else PURPLE)
@@ -194,36 +197,38 @@ def demo_gif(out: Path) -> None:
             y += lh
         return im
 
-    frames, durations = [frame(0, 0)], [500]
+    frames, durations = [frame(0, 0)], [300]
 
     def add(im, ms):
         frames.append(im)
         durations.append(ms)
 
     for k in range(2, len(cmd) + 1, 2):
-        add(frame(0, k), 40)
-    add(frame(0), 400)
+        add(frame(0, k), 25)
+    add(frame(0), 250)
     for n in range(1, len(lines) + 1):
         line = lines[n - 1]
         nxt = lines[n] if n < len(lines) else ""
-        ms = 260
+        ms = 150
         if line.startswith("agent"):
-            ms = 1600 if "REFUSE" in line else 520
+            ms = 900 if "REFUSE" in line else 280
         elif line.startswith("━━"):
-            ms = 900
+            ms = 500
         elif line.startswith("  !"):
-            ms = 900
+            ms = 450
         elif line.startswith("  ?"):
-            ms = 1600
+            ms = 950
         elif line.lstrip().startswith(("Q1", "Q2", "Q3")):
-            ms = 1300
+            ms = 700
         elif line.lstrip().startswith("→") or line.startswith("      "):
-            ms = 2400 if not nxt.lstrip().startswith("→") and not nxt.startswith("      ") \
-                else 1100
+            ms = 1500 if not nxt.lstrip().startswith("→") and not nxt.startswith("      ") \
+                else 650
         elif line.startswith("    "):
-            ms = 1300 if "note:" in line else 800
+            ms = 750 if "note:" in line else 450
+        elif line.startswith("✓ task completed"):
+            ms = 2500
         add(frame(n), ms)
-    durations[-1] = 5000
+    durations[-1] = 4000
     save(frames, durations, out)
 
 
@@ -324,7 +329,7 @@ def how_gif(out: Path) -> None:
                    font=s, fill=MAGENTA)
         return im
 
-    durations = [700, 700, 1100, 800, 900, 1000, 1000, 900, 900, 900, 3500]
+    durations = [450, 450, 700, 500, 550, 600, 600, 550, 550, 550, 3000]
     save([frame(step) for step in range(len(durations))], durations, out)
 
 

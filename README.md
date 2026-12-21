@@ -30,6 +30,37 @@ values across calls, and steergen compiles them into automata. With these it can
   | **Q2** | Can this call ever be accepted? *(e.g. no: the order is finalized)* | repeating a rejected call |
   | **Q3** | What is the shortest way to make it succeed? *(e.g. buy the warranty first)* | skipping a required step |
 
+## Key results on τ²-bench
+
+Task-completion accuracy (acc., higher is better) and policy-violation rate (vio., lower is
+better), in %, on τ²-bench's airline and telecom domains. Every arm uses the same model,
+tools, prompt and retry budget. *No feedback* uses the same steergen monitor but only tells
+the agent that a call was refused. The gain is over the best baseline.
+
+| Domain | Model | Unconstrained<br>acc. / vio. | DynaGuard<br>acc. / vio. | Agent-C<br>acc. / vio. | steergen, no feedback<br>acc. / vio. | **steergen**<br>acc. / vio. |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Airline | Qwen3-8B | 32.00 / 42.00 | 50.00 / 6.00 | 48.00 / 0.00 | 48.00 / 0.00 | **50.00** (±0.00) / **0.00** |
+| | GPT-5.6 Luna | 56.00 / 20.00 | 58.00 / 8.00 | 48.00 / 0.00 | 62.00 / 0.00 | **64.00** (+6.00) / **0.00** |
+| | GPT-5.6 Sol | 76.00 / 12.00 | 66.00 / 0.00 | 64.00 / 0.00 | 74.00 / 0.00 | **82.00** (+6.00) / **0.00** |
+| | GPT-6 Luna | 50.00 / 16.00 | 56.00 / 2.00 | 52.00 / 0.00 | 58.00 / 0.00 | **58.00** (+2.00) / **0.00** |
+| | GPT-6 Sol | 76.00 / 4.00 | 66.00 / 4.00 | 62.00 / 0.00 | 78.00 / 0.00 | **82.00** (+6.00) / **0.00** |
+| Telecom | Qwen3-8B | 21.93 / 78.96 | 14.04 / 23.68 | 20.18 / 62.28 | 21.05 / 0.00 | **35.09** (+13.16) / **0.00** |
+| | GPT-5.6 Luna | 29.82 / 29.82 | 23.68 / 8.77 | 24.56 / 26.32 | 28.95 / 0.00 | **32.46** (+2.64) / **0.00** |
+| | GPT-5.6 Sol | 63.16 / 21.93 | 42.98 / 15.79 | 64.91 / 21.93 | 78.07 / 0.00 | **83.33** (+18.42) / **0.00** |
+| | GPT-6 Luna | 53.51 / 31.58 | 22.81 / 14.04 | 51.75 / 29.82 | 56.14 / 0.00 | **57.89** (+4.38) / **0.00** |
+| | GPT-6 Sol | 94.74 / 1.75 | 62.28 / 2.63 | 94.74 / 3.51 | 94.74 / 0.00 | **94.74** (±0.00) / **0.00** |
+
+- **Best or tied-best accuracy in every row, with zero violations.** Where a baseline ties
+  steergen (Qwen3-8B airline, GPT-6 Sol telecom), that baseline still violates the policy in
+  some tasks.
+- **Up to +18.4 points** over the best baseline (telecom, GPT-5.6 Sol: 64.91 → 83.33).
+- **Feedback matters, most of all for small models.** steergen with feedback beats refusing
+  without an explanation in 8 of the 10 rows and ties in the other 2. The largest gain is
+  +14.0 points for Qwen3-8B on telecom (21.05 → 35.09).
+
+The paper also reports MANTRA (three domains), GPT-5.4 mini, repeated-seed significance tests
+and token costs.
+
 ## How it works
 
 <p align="center"><img src="docs/how_it_works.gif" alt="offline compilation, then a per-call check that allows or refuses with feedback" width="900"></p>

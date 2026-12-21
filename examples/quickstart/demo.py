@@ -65,6 +65,7 @@ def answer(question: str, *lines: str) -> None:
 
 
 def header(text: str) -> None:
+    steer.reset()                 # each trace is its own episode
     print()
     print(f"━━ {text} " + "━" * max(0, WIDTH - len(text) - 4))
 
@@ -125,6 +126,10 @@ call(steer, "u2", "buyWarranty", "buyWarranty(device=X4, tier=Silver, wprice=150
      device="X4", tier="Silver", wprice=150)
 call(steer, "u2", "finalize", "finalize(cost=1800, wcost=150)", role="Faculty",
      balance=0, price=1800, wprice=150, cost=1800, wcost=150, bal=0)
+end = steer.done()                # every obligation of the sequence met?
+print(f"agent ▸ {'done()':<{WIDTH - 18}} {'✓ ALLOW' if end.allowed else '✗ REFUSE'}")
+if end.allowed:
+    print("✓ task completed: every step the policy requires was taken, none it forbids")
 
 print()
 print("online  ▸ " + steer.report().splitlines()[-1].removeprefix("online: "))
