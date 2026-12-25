@@ -123,3 +123,19 @@ steer.done()                             # refused while something is still owed
 | `examples/`, `notebooks/` | Small policies, the quick-start scripts and notebooks |
 | `tests/`, `src/*/tests/` | The test suites: `PYTHONPATH=. pytest` (about 2,200 tests, about 2.5 min) |
 | `docs/` | The guide; `make_gifs.py` regenerates the GIFs above |
+
+## Citation
+
+If you use steergen, please cite our [paper](https://arxiv.org/abs/2612.39241):
+
+```bibtex
+@misc{banerjee2026steergen,
+  title={Don't Just Flag Errors, Show Models a Way Forward - SteerGen: Steering LLM agents with data-temporal policies},
+  author={Debangshu Banerjee and Hrishi Sunder and Changming Xu and Gagandeep Singh},
+  year={2026},
+  eprint={2612.39241},
+  archivePrefix={arXiv},
+  primaryClass={cs.LG},
+  url={https://arxiv.org/abs/2612.39241},
+}
+```
