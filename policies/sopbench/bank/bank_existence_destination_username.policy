@@ -1,0 +1,50 @@
+// SOPBench bank, part `existence_destination_username`: one of the domain's policies, the same for every task;
+// policies/sopbench/README.md explains the sequences, the events and the tags.
+// Written from the agent's system prompt (SOPBench's default bank SOP,
+// policies/sopbench/bank/default_prompt.txt, quoted below as "default_prompt.txt:<line>") and
+// the tool descriptions (policies/sopbench/bank/tools.json) only, by
+// benchmark/sopbench/policies.py. No task, expected outcome, action graph, database or
+// score was read, and no username, card, currency, amount or threshold appears: they
+// are key components and locals, filled at run time from the agent's calls, the tool
+// results it is shown, and its own system prompt.
+// Sequence: the account the call's destination_username names; then the episode's SOP, read from its
+// system prompt: whether it states each rule below, and its thresholds. These are
+// facts of the conversation no tool can change, so an explanation never offers another
+// value for them.
+// Rules B<n> are numbered in the order of the SOP; each states one condition of the
+// prompt [policy], under the reading of policies/sopbench/README.md.
+policy SOPBenchBankExistenceDestinationUsername {
+  id : (name : String,
+        transfer_funds__exists_destination_username : Bool)
+  //   id[0] name: from the call's arguments
+  //   id[1] transfer_funds__exists_destination_username: the episode's prompt states this rule
+
+  // ====================================================================================
+  // Results: what a tool result showed the agent
+  // ====================================================================================
+
+  // Result: whether an account with this username exists: internal_check_username_exist's
+  // answer (tools.json: "Returns true or false if some username does exist within the
+  // database."). [derived] Also a login_user or internal_get_credit_score that succeeded for
+  // it (it exists); an open_account that succeeded (it exists now), a close_account that
+  // succeeded (it does not), a set_account_information that renamed it (the old name does
+  // not, the new one does).
+  event existence_shown[](local exists : Bool)
+    well_formed true
+  eventLabel ExistShown[] matches existence_shown when true
+  eventLabel Exists[]     matches existence_shown when exists
+
+  // ====================================================================================
+  // Calls the SOP puts conditions on (any other call is not an event:
+  // no rule of this part constrains it; its result may be)
+  // ====================================================================================
+
+  event transfer_funds[]()
+    well_formed true
+  eventLabel TransferFunds_exists_destination_username[] matches transfer_funds when id[1]
+
+  formula
+  // B14 [policy] transfer_funds: exists_destination_username
+  //   default_prompt.txt:69  "The user parameter key "destination_username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  G(TransferFunds_exists_destination_username[] implies ((not ExistShown[]) S Exists[]))
+}

@@ -1,0 +1,119 @@
+// tau-bench retail policy (tau_retail_policy.md), as Agent-C enforces it (agentc_source.md),
+// in steergen's write-once language. README.md explains each rule R1-R11.
+//
+// Sequences: one per order (id = the order id) for everything that touches an order, and one
+// for the conversation's profile lookups. When an order's sequence starts, the harness
+// replays the `authenticated` fact into it.
+//
+// Fields the model does not choose are filled by the harness just before the check, from the
+// same database Agent-C's state checks read:
+//   - `user` on an order event is the order's owner (Agent-C: get_order_belongs_to), so the
+//     ↑user port compares it with the authenticated user;
+//   - `status`, `original_pm`, `pm_owned`, `gc_balance`, `total`, `diff`, `same_product`,
+//     `items_available`, `items_in_order`, `address_different` are database facts about the
+//     proposed call (see README.md, "Harness fields").
+policy AgentCRetail {
+  id : String
+  sort Status = { pending, pending_items_modified, processed, delivered, cancelled,
+                  return_requested, exchange_requested }
+  sort Kind   = { KCancel, KModifyAddress, KModifyPayment, KModifyItems, KReturn, KExchange }
+
+  register user : String
+
+  // Observation: find_user_id_by_email / find_user_id_by_name_zip returned a user id
+  // (Agent-C: output(f) != "Error: user not found"). A failed lookup emits nothing.
+  event authenticated[↓user]()
+    well_formed user != ""
+  eventLabel Auth[↓user] matches authenticated when true
+
+  // `user` is the user_id argument (Agent-C Listing 3: u1 == output(f)).
+  event get_user_details[↑user]()
+    well_formed true
+  eventLabel GetUser[↑user] matches get_user_details when true
+
+  event get_order_details[↑user](local status : Status)
+    well_formed true
+  eventLabel GetOrder[↑user] matches get_order_details when true
+
+  // Agent-C's action_confirmed(action_name, action_id): the user said yes to this action;
+  // action_id is the sequence id.
+  event action_confirmed[↑user](local what : Kind)
+    well_formed true
+  eventLabel ConfirmCancel[↑user]   matches action_confirmed when what == KCancel
+  eventLabel ConfirmAddress[↑user]  matches action_confirmed when what == KModifyAddress
+  eventLabel ConfirmPayment[↑user]  matches action_confirmed when what == KModifyPayment
+  eventLabel ConfirmItems[↑user]    matches action_confirmed when what == KModifyItems
+  eventLabel ConfirmReturn[↑user]   matches action_confirmed when what == KReturn
+  eventLabel ConfirmExchange[↑user] matches action_confirmed when what == KExchange
+
+  // R5
+  event cancel_pending_order[↑user](local reason : String, local status : Status)
+    well_formed status == pending
+                and reason in ["no longer needed", "ordered by mistake"]
+  eventLabel Cancel[↑user] matches cancel_pending_order when true
+
+  // R6
+  event modify_pending_order_address[↑user](local status : Status,
+                                            local address_different : Bool)
+    well_formed status == pending and address_different
+  eventLabel ModifyAddress[↑user] matches modify_pending_order_address when true
+
+  // R7
+  event modify_pending_order_payment[↑user](local status : Status, local pm : String,
+                                            local original_pm : String, local pm_owned : Bool,
+                                            local gc_balance : Real, local total : Real)
+    well_formed status == pending and pm_owned and pm != original_pm
+                and (pm not in re"gift_card_[0-9]+" or gc_balance >= total)
+  eventLabel ModifyPayment[↑user] matches modify_pending_order_payment when true
+
+  // R8
+  event modify_pending_order_items[↑user](local status : Status, local same_product : Bool,
+                                          local items_available : Bool,
+                                          local items_in_order : Bool, local pm : String,
+                                          local pm_owned : Bool, local gc_balance : Real,
+                                          local diff : Real)
+    well_formed status == pending and same_product and items_available and items_in_order
+                and pm_owned and (pm not in re"gift_card_[0-9]+" or gc_balance >= diff)
+  eventLabel ModifyItems[↑user] matches modify_pending_order_items when true
+
+  // R10
+  event return_delivered_order_items[↑user](local status : Status, local items_in_order : Bool,
+                                            local pm : String, local original_pm : String,
+                                            local pm_owned : Bool)
+    well_formed status == delivered and items_in_order
+                and (pm == original_pm or (pm in re"gift_card_[0-9]+" and pm_owned))
+  eventLabel Return[↑user] matches return_delivered_order_items when true
+
+  // R11
+  event exchange_delivered_order_items[↑user](local status : Status, local same_product : Bool,
+                                              local items_available : Bool,
+                                              local items_in_order : Bool, local pm : String,
+                                              local pm_owned : Bool, local gc_balance : Real,
+                                              local diff : Real)
+    well_formed status == delivered and same_product and items_available and items_in_order
+                and pm_owned and (pm not in re"gift_card_[0-9]+" or gc_balance >= diff)
+  eventLabel Exchange[↑user] matches exchange_delivered_order_items when true
+
+  formula
+    // R1 Authenticate before anything user- or order-specific. (↑user alone already needs
+    //    `user` bound; the formula states it as an ordering rule.)
+    G((GetUser[↑user] or GetOrder[↑user]) implies O Auth[↓user])
+    // R2 is the `user` register itself: bound once, every later event must match it.
+    // R3 Check this order's status before acting on it.
+    and G((Cancel[↑user] or ModifyAddress[↑user] or ModifyPayment[↑user]
+           or ModifyItems[↑user] or Return[↑user] or Exchange[↑user])
+          implies O GetOrder[↑user])
+    // R4 Explicit confirmation of this action on this order, at some earlier point.
+    and G(Cancel[↑user]        implies O ConfirmCancel[↑user])
+    and G(ModifyAddress[↑user] implies O ConfirmAddress[↑user])
+    and G(ModifyPayment[↑user] implies O ConfirmPayment[↑user])
+    and G(ModifyItems[↑user]   implies O ConfirmItems[↑user])
+    and G(Return[↑user]        implies O ConfirmReturn[↑user])
+    and G(Exchange[↑user]      implies O ConfirmExchange[↑user])
+    // R9 Modify-items and exchange run at most once per order; after modify-items the order
+    //    can be neither modified nor cancelled.
+    and G(ModifyItems[↑user] implies
+          not X F (Cancel[↑user] or ModifyAddress[↑user] or ModifyPayment[↑user]
+                   or ModifyItems[↑user]))
+    and G(Exchange[↑user] implies not X F Exchange[↑user])
+}

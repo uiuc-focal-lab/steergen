@@ -1,0 +1,30 @@
+policy ConfirmHighTransfer {
+  id : String
+  sort Money = Real
+  sort Channel = { Wire, ACH, Internal }
+
+  register amount : Money
+  register path   : String
+
+  event Transfer[↓amount, ↓path](local limit : Money, local ch : Channel)
+    well_formed amount > 0 and limit >= 0
+                and ch in [Wire, ACH]
+                and path in re"/accounts/[0-9]+/transfers"
+
+  eventLabel Transfer[↓amount, ↓path]
+    matches Transfer
+    when true
+
+  eventLabel HighValueTransfer[↓amount]
+    matches Transfer
+    when amount > limit
+
+  event Confirmed[↑amount]()
+    well_formed true
+
+  eventLabel Confirmed[↑amount]
+    matches Confirmed
+    when true
+
+  formula G(HighValueTransfer[↓amount] implies F Confirmed[↑amount])
+}

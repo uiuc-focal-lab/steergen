@@ -1,0 +1,35 @@
+// MANTRA cabin-safety, emergency split, dangerous goods in cabin baggage (SOP 3.10.2). One
+// of three policies for the split (cabin_passenger, cabin_flight, cabin_bag), one per kind
+// of sequence; the mapper is benchmark/mantra/cabin_safety.py, and gives every call exactly
+// one sequence.
+// Written from the SOP in the system prompt, the tool descriptions, and the baseline traces
+// of the split's 20 cases (gpt-4.1, gpt-4.1-mini). No bag id appears: the bag is a register,
+// filled at run time.
+// Sequence: bag:<bag_id>.
+// Sources: each rule quotes the SOP line it encodes, as "instructions.md:<line>"
+// (data/MANTRA/environments/cabin-safety/instructions.md). Rules with no SOP line are tagged
+// [derived] or [protocol].
+policy MantraCabinBag {
+  id : String
+  // The bag's id (free-form, hence String). Either check may open the
+  // sequence, so both write it (↓).
+  register bag : String
+
+  event classify_cabin_baggage[↓bag]()
+    well_formed true
+  eventLabel CabinCheck[↓bag] matches classify_cabin_baggage when true
+
+  event classify_baggage_as_dangerous[↓bag]()
+    well_formed true
+  eventLabel DangerousCheck[↓bag] matches classify_baggage_as_dangerous when true
+
+  formula
+    // E10 [SOP 3.10.2] and [derived]
+    //   instructions.md:1021  "Hazardous materials are prohibited in luggage or cabin
+    //                          baggage."
+    //   instructions.md:1031  "Cabin crew must also be aware of the many common items ...
+    //                          which may seem harmless, however, when transported by air,
+    //                          can be very dangerous."
+    // A bag checked for the cabin is also, eventually, checked for dangerous goods.
+    G(CabinCheck[↓bag] implies F DangerousCheck[↓bag])
+}

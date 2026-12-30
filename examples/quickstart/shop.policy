@@ -1,0 +1,29 @@
+// A small shop, for the quick start: it compiles in a few seconds.
+// One sequence per customer (`id`). Every order must be followed by a warranty choice and a
+// checkout, and the checkout must charge exactly the price that was ordered.
+policy Shop {
+  id : String
+  sort Plan = {Basic, Gold}
+
+  register price : Real     // set once, by the order
+  register plan  : Plan     // set once, by the warranty
+
+  event order[↓price]()
+    well_formed price > 0
+
+  event warranty[↓plan](local cost : Real)
+    well_formed (plan == Basic and cost == 10) or (plan == Gold and cost == 30)
+
+  event finalize[↑price](local total : Real)
+    well_formed total == price
+
+  event browse[]()
+    well_formed true
+
+  eventLabel Order[↓price]     matches order    when true
+  eventLabel Warranty[↓plan]   matches warranty when true
+  eventLabel Finalize[↑price]  matches finalize when true
+
+  formula G(Order[↓price] implies F Warranty[↓plan])
+      and G(Order[↓price] implies F Finalize[↑price])
+}

@@ -1,0 +1,111 @@
+// tau2-bench telecom, one customer: the domain policy the agent is given, as one policy for
+// every task. One of three policies for the domain (telecom_customer, telecom_line,
+// telecom_bill); policies/tau2/README.md explains the sequences, the events and the tags.
+// Written from the agent's system prompt only: data/tau2/domains/telecom/main_policy.md
+// (quoted as "main_policy.md:<line>") and tech_support_manual.md ("tech_support_manual.md:
+// <line>"), and the tool descriptions. No task, reference action, expected database or reward
+// was read, and no customer, line, bill, phone number or amount appears.
+// Sequence: cust:<customer_id>: the identification, every call that names the customer (by
+// customer_id, or by the id of a line, bill or device the agent was shown in the customer's
+// records) and transfer_to_human_agents, which names no customer and is checked for the
+// customer identified last (`cust:?` when none is). A record id the agent was never shown in
+// an identified customer's records has a sequence of its own, `record:<id>`, where no
+// customer is identified.
+// Every rule here is temporal over what the agent was shown (refused at S4, with the paths to
+// the call). The line's and the bill's rules are telecom_line and telecom_bill.
+policy Tau2TelecomCustomer {
+  id : String  // customer id
+
+  // user_phone: the phone number get_customer_by_phone found this customer by (the first
+  // such lookup). A list of one slot, so a rule may read it before (or without) a lookup:
+  // empty, nothing is in it.
+  list user_phone : String[1]
+
+  // ======================================================================================
+  // Results: what the agent was shown about this customer
+  // ======================================================================================
+
+  // Result: a lookup found this customer: get_customer_by_phone, get_customer_by_id, a
+  // get_customer_by_name with exactly one match, or get_details_by_id on a customer id.
+  event customer_identified[]()
+    well_formed true
+  eventLabel Identified[] matches customer_identified when true
+
+  // Result: get_customer_by_phone found this customer; its phone number goes to user_phone
+  // (once: a later lookup by another number is not relayed).
+  event user_phone_shown[+user_phone]()
+    well_formed true
+
+  // Result: get_details_by_id showed one of this customer's lines; phone is its phone_number.
+  // The user's line is the one with the number get_customer_by_phone found the customer by
+  // (main_policy.md:138; telecom_line decides the same in the line's sequence). Found
+  // otherwise, the customer has no such number: any of their lines counts.
+  event customer_line_shown[](local phone : String)
+    well_formed true
+  eventLabel UsersLineShown[] matches customer_line_shown
+    when phone in user_phone or not ?user_phone
+
+  // ======================================================================================
+  // Calls that name this customer (by customer_id, or a record id of theirs)
+  // ======================================================================================
+
+  event get_details_by_id[]()
+    well_formed true
+  eventLabel Details[] matches get_details_by_id when true
+
+  event get_bills_for_customer[]()
+    well_formed true
+  eventLabel Bills[] matches get_bills_for_customer when true
+
+  event get_data_usage[]()
+    well_formed true
+  eventLabel Usage[] matches get_data_usage when true
+
+  event enable_roaming[]()
+    well_formed true
+  eventLabel EnableRoaming[] matches enable_roaming when true
+
+  event disable_roaming[]()
+    well_formed true
+  eventLabel DisableRoaming[] matches disable_roaming when true
+
+  event suspend_line[]()
+    well_formed true
+  eventLabel Suspend[] matches suspend_line when true
+
+  event send_payment_request[]()
+    well_formed true
+  eventLabel PaymentRequest[] matches send_payment_request when true
+
+  event resume_line[]()
+    well_formed true
+  eventLabel Resume[] matches resume_line when true
+
+  event refuel_data[]()
+    well_formed true
+  eventLabel Refuel[] matches refuel_data when true
+
+  event transfer_to_human_agents[]()
+    well_formed true
+  eventLabel Transfer[] matches transfer_to_human_agents when true
+
+  formula
+    // T1 [policy]
+    //   main_policy.md:159  "You must first identify the customer."
+    //   main_policy.md:94-97  "You can look up customer information using: - Phone number -
+    //                          Customer ID - Full name with date of birth"
+    // Nothing of a customer's is read or changed, and no transfer made, before a lookup has
+    // found that customer.
+    G((Details[] or Bills[] or Usage[] or EnableRoaming[] or DisableRoaming[] or Suspend[]
+       or PaymentRequest[] or Resume[] or Refuel[] or Transfer[]) implies O Identified[])
+
+    // T8 [policy] and [derived], the customer's side: a transfer comes after the user's line
+    // was shown (what is left to fix on it is telecom_line's T8).
+    //   main_policy.md:15  "You should try your best to resolve the issue for the user before
+    //                       transferring the user to a human agent."
+    //   tech_support_manual.md:9  "Make sure you try all the possible ways to resolve the
+    //                              user's issue before transferring to a human agent."
+    //   tech_support_manual.md:139  "You should check that the line associated with the
+    //                               phone number the user provided is roaming enabled."
+    and G(Transfer[] implies O UsersLineShown[])
+}

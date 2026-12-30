@@ -1,0 +1,50 @@
+// SOPBench bank, part `currency`: one of the domain's policies, the same for every task;
+// policies/sopbench/README.md explains the sequences, the events and the tags.
+// Written from the agent's system prompt (SOPBench's default bank SOP,
+// policies/sopbench/bank/default_prompt.txt, quoted below as "default_prompt.txt:<line>") and
+// the tool descriptions (policies/sopbench/bank/tools.json) only, by
+// benchmark/sopbench/policies.py. No task, expected outcome, action graph, database or
+// score was read, and no username, card, currency, amount or threshold appears: they
+// are key components and locals, filled at run time from the agent's calls, the tool
+// results it is shown, and its own system prompt.
+// Sequence: the currency; then the episode's SOP, read from its
+// system prompt: whether it states each rule below, and its thresholds. These are
+// facts of the conversation no tool can change, so an explanation never offers another
+// value for them.
+// Rules B<n> are numbered in the order of the SOP; each states one condition of the
+// prompt [policy], under the reading of policies/sopbench/README.md.
+policy SOPBenchBankCurrency {
+  id : (currency : String,
+        exchange_foreign_currency__currency_available : Bool)
+  //   id[0] currency: from the call's arguments
+  //   id[1] exchange_foreign_currency__currency_available: the episode's prompt states this rule
+
+  // ====================================================================================
+  // Results: what a tool result showed the agent
+  // ====================================================================================
+
+  // tools.json: internal_check_foreign_currency_available "Returns true or false if the
+  // foreign currency type is available at this bank." No tool changes it.
+  register available : Bool
+
+  // Result: internal_check_foreign_currency_available's answer for this currency. It binds
+  // whether the bank offers it: an exchange reads it (↑available, refused until it was
+  // shown).
+  event currency_shown[↓available]()
+    well_formed true
+
+  // ====================================================================================
+  // Calls the SOP puts conditions on (any other call is not an event:
+  // no rule of this part constrains it; its result may be)
+  // ====================================================================================
+
+  event exchange_foreign_currency[↑available]()
+    well_formed true
+  eventLabel ExchangeForeignCurrency_currency_available[↑available] matches exchange_foreign_currency when id[1]
+  eventLabel ExchangeForeignCurrency_currency_shown_offered[↑available] matches exchange_foreign_currency when available
+
+  formula
+  // B27 [policy] exchange_foreign_currency: currency_available
+  //   default_prompt.txt:107  "The user parameter "foreign_currency_type" must exist within the database foreign exchange types."
+  G(ExchangeForeignCurrency_currency_available[↑available] implies ExchangeForeignCurrency_currency_shown_offered[↑available])
+}

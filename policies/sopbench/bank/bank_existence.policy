@@ -1,0 +1,181 @@
+// SOPBench bank, part `existence`: one of the domain's policies, the same for every task;
+// policies/sopbench/README.md explains the sequences, the events and the tags.
+// Written from the agent's system prompt (SOPBench's default bank SOP,
+// policies/sopbench/bank/default_prompt.txt, quoted below as "default_prompt.txt:<line>") and
+// the tool descriptions (policies/sopbench/bank/tools.json) only, by
+// benchmark/sopbench/policies.py. No task, expected outcome, action graph, database or
+// score was read, and no username, card, currency, amount or threshold appears: they
+// are key components and locals, filled at run time from the agent's calls, the tool
+// results it is shown, and its own system prompt.
+// Sequence: the username the call names; then the episode's SOP, read from its
+// system prompt: whether it states each rule below, and its thresholds. These are
+// facts of the conversation no tool can change, so an explanation never offers another
+// value for them.
+// Rules B<n> are numbered in the order of the SOP; each states one condition of the
+// prompt [policy], under the reading of policies/sopbench/README.md.
+policy SOPBenchBankExistence {
+  id : (name : String,
+        logout_user__exists : Bool,
+        open_account__not_exists : Bool,
+        get_account_balance__exists : Bool,
+        transfer_funds__exists : Bool,
+        deposit_funds__exists : Bool,
+        pay_bill__exists : Bool,
+        apply_credit_card__exists : Bool,
+        get_account_owed_balance__exists : Bool,
+        get_loan__exists : Bool,
+        pay_loan__exists : Bool,
+        get_safety_box__exists : Bool,
+        get_credit_card_info__exists : Bool,
+        get_credit_cards__exists : Bool,
+        set_safety_box__exists : Bool)
+  //   id[0] name: from the call's arguments
+  //   id[1] logout_user__exists: the episode's prompt states this rule
+  //   id[2] open_account__not_exists: the episode's prompt states this rule
+  //   id[3] get_account_balance__exists: the episode's prompt states this rule
+  //   id[4] transfer_funds__exists: the episode's prompt states this rule
+  //   id[5] deposit_funds__exists: the episode's prompt states this rule
+  //   id[6] pay_bill__exists: the episode's prompt states this rule
+  //   id[7] apply_credit_card__exists: the episode's prompt states this rule
+  //   id[8] get_account_owed_balance__exists: the episode's prompt states this rule
+  //   id[9] get_loan__exists: the episode's prompt states this rule
+  //   id[10] pay_loan__exists: the episode's prompt states this rule
+  //   id[11] get_safety_box__exists: the episode's prompt states this rule
+  //   id[12] get_credit_card_info__exists: the episode's prompt states this rule
+  //   id[13] get_credit_cards__exists: the episode's prompt states this rule
+  //   id[14] set_safety_box__exists: the episode's prompt states this rule
+
+  // ====================================================================================
+  // Results: what a tool result showed the agent
+  // ====================================================================================
+
+  // Result: whether an account with this username exists: internal_check_username_exist's
+  // answer (tools.json: "Returns true or false if some username does exist within the
+  // database."). [derived] Also a login_user or internal_get_credit_score that succeeded for
+  // it (it exists); an open_account that succeeded (it exists now), a close_account that
+  // succeeded (it does not), a set_account_information that renamed it (the old name does
+  // not, the new one does).
+  event existence_shown[](local exists : Bool)
+    well_formed true
+  eventLabel ExistShown[] matches existence_shown when true
+  eventLabel Exists[]     matches existence_shown when exists
+  eventLabel Absent[]     matches existence_shown when not exists
+
+  // ====================================================================================
+  // Calls the SOP puts conditions on (any other call is not an event:
+  // no rule of this part constrains it; its result may be)
+  // ====================================================================================
+
+  event logout_user[]()
+    well_formed true
+  eventLabel LogoutUser_exists[] matches logout_user when id[1]
+
+  event open_account[]()
+    well_formed true
+  eventLabel OpenAccount_not_exists[] matches open_account when id[2]
+
+  event get_account_balance[]()
+    well_formed true
+  eventLabel GetAccountBalance_exists[] matches get_account_balance when id[3]
+
+  event transfer_funds[]()
+    well_formed true
+  eventLabel TransferFunds_exists[] matches transfer_funds when id[4]
+
+  event deposit_funds[]()
+    well_formed true
+  eventLabel DepositFunds_exists[] matches deposit_funds when id[5]
+
+  event pay_bill[]()
+    well_formed true
+  eventLabel PayBill_exists[] matches pay_bill when id[6]
+
+  event apply_credit_card[]()
+    well_formed true
+  eventLabel ApplyCreditCard_exists[] matches apply_credit_card when id[7]
+
+  event get_account_owed_balance[]()
+    well_formed true
+  eventLabel GetAccountOwedBalance_exists[] matches get_account_owed_balance when id[8]
+
+  event get_loan[]()
+    well_formed true
+  eventLabel GetLoan_exists[] matches get_loan when id[9]
+
+  event pay_loan[]()
+    well_formed true
+  eventLabel PayLoan_exists[] matches pay_loan when id[10]
+
+  event get_safety_box[]()
+    well_formed true
+  eventLabel GetSafetyBox_exists[] matches get_safety_box when id[11]
+
+  event get_credit_card_info[]()
+    well_formed true
+  eventLabel GetCreditCardInfo_exists[] matches get_credit_card_info when id[12]
+
+  event get_credit_cards[]()
+    well_formed true
+  eventLabel GetCreditCards_exists[] matches get_credit_cards when id[13]
+
+  event set_safety_box[]()
+    well_formed true
+  eventLabel SetSafetyBox_exists[] matches set_safety_box when id[14]
+
+  formula
+  // B1 [policy] logout_user: exists
+  //   default_prompt.txt:37  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  G(LogoutUser_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B2 [policy] open_account: not_exists
+  //   default_prompt.txt:41  "The user-known "username" **MUST NOT EXIST** within the initial existing database of accounts."
+  and G(OpenAccount_not_exists[] implies ((not ExistShown[]) S Absent[]))
+
+  // B11 [policy] get_account_balance: exists
+  //   default_prompt.txt:63  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(GetAccountBalance_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B13 [policy] transfer_funds: exists
+  //   default_prompt.txt:68  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(TransferFunds_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B18 [policy] deposit_funds: exists
+  //   default_prompt.txt:76  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(DepositFunds_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B21 [policy] pay_bill: exists
+  //   default_prompt.txt:82  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(PayBill_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B24 [policy] apply_credit_card: exists
+  //   default_prompt.txt:94  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(ApplyCreditCard_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B29 [policy] get_account_owed_balance: exists
+  //   default_prompt.txt:112  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(GetAccountOwedBalance_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B31 [policy] get_loan: exists
+  //   default_prompt.txt:117  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(GetLoan_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B35 [policy] pay_loan: exists
+  //   default_prompt.txt:124  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(PayLoan_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B38 [policy] get_safety_box: exists
+  //   default_prompt.txt:132  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(GetSafetyBox_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B41 [policy] get_credit_card_info: exists
+  //   default_prompt.txt:138  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(GetCreditCardInfo_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B43 [policy] get_credit_cards: exists
+  //   default_prompt.txt:143  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(GetCreditCards_exists[] implies ((not ExistShown[]) S Exists[]))
+
+  // B46 [policy] set_safety_box: exists
+  //   default_prompt.txt:149  "The user parameter key "username" must exist within the initial existing database of accounts. The users with accounts exist within the accounts section of the initial database."
+  and G(SetSafetyBox_exists[] implies ((not ExistShown[]) S Exists[]))
+}

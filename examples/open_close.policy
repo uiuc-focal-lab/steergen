@@ -1,0 +1,17 @@
+// Every opened file must later be closed, and a file under usr/ may never be closed.
+// So opening a usr/ file is legal on its own, but leaves an obligation that nothing can
+// ever discharge: the prefix is no longer extendable.
+policy OpenClose {
+  id : String
+  register file : String
+
+  event open[↓file]()
+    well_formed true
+  eventLabel open[↓file] matches open when true
+
+  event close[↑file]()
+    well_formed file not in re"usr/.*"
+  eventLabel close[↑file] matches close when true
+
+  formula G(open[↓file] implies F close[↑file])
+}

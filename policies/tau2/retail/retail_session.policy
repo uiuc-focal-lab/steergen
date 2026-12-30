@@ -1,0 +1,44 @@
+// tau2-bench retail, the conversation: the domain policy the agent is given, as one policy for
+// every task. One of three policies for the domain (retail_session, retail_user,
+// retail_order); policies/tau2/README.md explains the sequences, the events and the tags.
+// Written from the agent's system prompt (data/tau2/domains/retail/policy.md, quoted below as
+// "policy.md:<line>") and the tool descriptions only. No task, reference action, expected
+// database or reward was read, and no user, order, item or amount appears.
+// Sequence: conversation (one per simulation: policy.md:14 "You can only help one user per
+// conversation").
+policy Tau2RetailSession {
+  id : String
+
+  // ======================================================================================
+  // Results: what the agent was shown
+  // ======================================================================================
+
+  // Result: a lookup found a user (find_user_id_by_email or find_user_id_by_name_zip returned
+  // a user id). A lookup that fails returns an error and is no event.
+  event authenticated[]()
+    well_formed true
+  eventLabel Authenticated[] matches authenticated when true
+
+  // ======================================================================================
+  // Calls (the lookups, the catalogue reads, calculate and transfer_to_human_agents are not
+  // events: no rule constrains them)
+  // ======================================================================================
+
+  // An order is named by its id, and whose it is shows only in its details, so the call is
+  // checked here, where the conversation's authentication is; its result is an event of the
+  // order's own sequence (retail_order).
+  event get_order_details[]()
+    well_formed true
+  eventLabel GetOrder[] matches get_order_details when true
+
+  formula
+    // R1 [policy]
+    //   policy.md:10  "At the beginning of the conversation, you have to authenticate the user
+    //                  identity by locating their user id via email, or via name + zip code.
+    //                  This has to be done even when the user already provides the user id."
+    //   policy.md:12  "Once the user has been authenticated, you can provide the user with
+    //                  information about order, product, profile information"
+    // No order is read before a lookup has found the user. (The catalogue is not the user's:
+    // product and item reads are not gated, the sound direction.)
+    G(GetOrder[] implies O Authenticated[])
+}

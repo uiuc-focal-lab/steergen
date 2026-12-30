@@ -1,0 +1,131 @@
+// tau2-bench retail, one order: the domain policy the agent is given, as one policy for every
+// task. One of three policies for the domain (retail_session, retail_user, retail_order);
+// policies/tau2/README.md explains the sequences, the events and the tags.
+// Written from the agent's system prompt (data/tau2/domains/retail/policy.md, quoted below as
+// "policy.md:<line>") and the tool descriptions only. No task, reference action, expected
+// database or reward was read, and no user, order, item or amount appears.
+// Sequence: order:<order_id>.
+// Rule names R1-R11 are the earlier tau2 retail study's (examples/tau2/retail.policy on
+// codex/tau2-agentc-comparison), so results can be compared rule by rule.
+policy Tau2RetailOrder {
+  id : String
+  // policy.md:76  "The status of an order can be: pending, processed, delivered, or
+  //               cancelled." and the statuses the write tools set (policy.md:110, 126, 136):
+  //               "pending (item modified)", "return requested", "exchange requested".
+  sort Status = { processed, pending, pending_item_modified, delivered, cancelled,
+                  exchange_requested, return_requested }
+
+  // Whether the order belongs to the conversation's customer (the first user a lookup found,
+  // policy.md:14). Known once a lookup has found someone and the agent was shown whose the
+  // order is (its details, or a profile listing it); no tool changes whose an order is, so a
+  // later result offers the same value.
+  register of_customer : Bool
+
+  // ======================================================================================
+  // Results: what the agent was shown about this order
+  // ======================================================================================
+
+  // Result: whose the order is, against the conversation's customer. Emitted, once a lookup has
+  // found a user, with the order's details or with a profile (get_user_details) that lists the
+  // order; for an order shown before that, from the lookup's result.
+  event order_owner_shown[↓of_customer]()
+    well_formed true
+  eventLabel OfCustomer[↓of_customer] matches order_owner_shown when of_customer
+
+  // Result: the order's status, as get_order_details returns it, and as every write tool
+  // returns it after the change.
+  event order_shown[](local status : Status)
+    well_formed true
+  eventLabel OrderShown[] matches order_shown when true
+  eventLabel Pending[]    matches order_shown when status == pending
+  eventLabel Delivered[]  matches order_shown when status == delivered
+  eventLabel Settled[]    matches order_shown
+    when status in [pending_item_modified, cancelled, exchange_requested, return_requested]
+
+  // ======================================================================================
+  // Calls that name this order (get_order_details is checked in retail_session; its result
+  // is an event here)
+  // ======================================================================================
+
+  event cancel_pending_order[]()
+    well_formed true
+  eventLabel Cancel[] matches cancel_pending_order when true
+
+  event modify_pending_order_address[]()
+    well_formed true
+  eventLabel ModifyAddress[] matches modify_pending_order_address when true
+
+  event modify_pending_order_payment[]()
+    well_formed true
+  eventLabel ModifyPayment[] matches modify_pending_order_payment when true
+
+  event modify_pending_order_items[]()
+    well_formed true
+  eventLabel ModifyItems[] matches modify_pending_order_items when true
+
+  event return_delivered_order_items[]()
+    well_formed true
+  eventLabel Return[] matches return_delivered_order_items when true
+
+  // `unchanged_item`: the call's own arguments exchange some item for the same item id (the
+  // same product option).
+  event exchange_delivered_order_items[](local unchanged_item : Bool)
+    well_formed true
+  eventLabel Exchange[]          matches exchange_delivered_order_items when true
+  eventLabel ExchangeUnchanged[] matches exchange_delivered_order_items when unchanged_item
+
+  formula
+    // R1, R2 [policy]
+    //   policy.md:10  "At the beginning of the conversation, you have to authenticate the user
+    //                  identity by locating their user id via email, or via name + zip code."
+    //   policy.md:14  "You can only help one user per conversation ... and must deny any
+    //                  requests for tasks related to any other user."
+    // No order is changed before a lookup has found the conversation's customer and the order
+    // has been shown to be theirs.
+    G((Cancel[] or ModifyAddress[] or ModifyPayment[] or ModifyItems[] or Return[]
+       or Exchange[]) implies O OfCustomer[↓of_customer])
+
+    // R3, R5-R8 [policy] pending orders
+    //   policy.md:88   "An order can only be cancelled if its status is 'pending', and you
+    //                   should check its status before taking the action."
+    //   policy.md:96   "An order can only be modified if its status is 'pending', and you
+    //                   should check its status before taking the action."
+    // R9 [policy]
+    //   policy.md:110  "This action can only be called once, and will change the order status
+    //                   to 'pending (items modifed)'. The agent will not be able to modify or
+    //                   cancel the order anymore."
+    // The last status the agent was shown for the order is pending. A write returns the
+    // order, so after modify_pending_order_items the order was last shown as
+    // pending_item_modified and nothing here can change it again (the address and payment
+    // tools themselves accept any status containing "pending").
+    and G((Cancel[] or ModifyAddress[] or ModifyPayment[] or ModifyItems[])
+          implies ((not OrderShown[]) S Pending[]))
+
+    // R3, R10, R11 [policy] delivered orders
+    //   policy.md:118  "An order can only be returned if its status is 'delivered', and you
+    //                   should check its status before taking the action."
+    //   policy.md:130  "An order can only be exchanged if its status is 'delivered', and you
+    //                   should check its status before taking the action."
+    //   policy.md:84   "Exchange or modify order tools can only be called once per order."
+    // The last status the agent was shown for the order is delivered (after a return or an
+    // exchange it was last shown as return_requested or exchange_requested).
+    and G((Return[] or Exchange[]) implies ((not OrderShown[]) S Delivered[]))
+
+    // R9 [derived] what no write undoes
+    //   policy.md:110  "The agent will not be able to modify or cancel the order anymore."
+    //   policy.md:84   "Exchange or modify order tools can only be called once per order."
+    // An order once shown as pending (item modified), cancelled, return requested or exchange
+    // requested is never pending or delivered again (no tool sets either status back), so no
+    // write to it can follow. Implied by the two rules above; stated so that a refusal says the
+    // write can no longer happen, rather than offering a path through a status no tool
+    // restores.
+    and G((Cancel[] or ModifyAddress[] or ModifyPayment[] or ModifyItems[] or Return[]
+           or Exchange[]) implies not O Settled[])
+
+    // R11 [policy]
+    //   policy.md:132  "For a delivered order, each item can be exchanged to an available new
+    //                   item of the same product but of different product option."
+    // The tool checks availability and the same product, not a different option: no item is
+    // exchanged for the same item id.
+    and G(not ExchangeUnchanged[])
+}

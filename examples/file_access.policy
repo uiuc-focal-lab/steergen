@@ -1,0 +1,34 @@
+// File access discipline, one sequence per (user, file) pair.
+//
+// The sequence id carries the pair, e.g. "alice:docs/report.txt"; `fileid` is the file's
+// path, bound by the first `open` and fixed for the rest of the sequence.
+//
+//   1. A file is read or written only while open: there is an `open` before it, and no
+//      `close` since the most recent `open`.
+//   2. Every `open` is eventually followed by a `close`, so a sequence cannot end with its
+//      file still open.
+//   3. Nothing under usr/bin or usr/lib may be written (reading them is fine).
+policy FileAccess {
+  id : String
+  register fileid : String
+
+  event open[↓fileid]()
+    well_formed fileid != ""
+  eventLabel open[↓fileid] matches open when true
+
+  event read[↑fileid]()
+    well_formed true
+  eventLabel read[↑fileid] matches read when true
+
+  event write[↑fileid]()
+    well_formed fileid not in re"/?usr/(bin|lib)(/.*)?"
+  eventLabel write[↑fileid] matches write when true
+
+  event close[↑fileid]()
+    well_formed true
+  eventLabel close[↑fileid] matches close when true
+
+  formula
+    G((read[↑fileid] or write[↑fileid]) implies ((not close[↑fileid]) S open[↓fileid]))
+    and G(open[↓fileid] implies F close[↑fileid])
+}

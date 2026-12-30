@@ -1,0 +1,125 @@
+// tau-bench airline policy (tau_airline_policy.md), as Agent-C enforces it (agentc_source.md),
+// in steergen's write-once language. README.md explains each rule A1-A10.
+//
+// Sequences: one per reservation (id = the reservation id), plus one for the conversation,
+// where booking happens (a new reservation has no id yet).
+//
+// Fields the model does not choose are filled by the harness just before the check, from the
+// same database Agent-C's state checks read:
+//   - `user` on a reservation event is the reservation's owner (Agent-C:
+//     reservation_match_user), so the ↑user port compares it with the looked-up user;
+//   - list arguments (passengers, payment_methods, flights) arrive as counts and sums,
+//     because the language has no list sort (README.md, "Harness fields").
+policy AgentCAirline {
+  id : String
+  sort Cabin  = { basic_economy, economy, business }
+  sort Tier   = { regular, silver, gold }
+  sort Reason = { change_of_plan, airline_cancelled, health, weather, other }
+  sort Delay  = { was_cancelled, was_delayed }
+  sort Source = { credit_card, gift_card, certificate }
+  sort Kind   = { KBook, KFlights, KBaggages, KPassengers, KCancel }
+
+  register user : String
+
+  // `user` is the user_id argument.
+  event get_user_details[↓user]()
+    well_formed user != ""
+  eventLabel GetUser[↓user] matches get_user_details when true
+
+  event get_reservation_details[↑user]()
+    well_formed true
+  eventLabel GetRes[↑user] matches get_reservation_details when true
+
+  // Agent-C's action_confirmed(action_name, action_id); action_id is the sequence id.
+  event action_confirmed[↑user](local what : Kind)
+    well_formed true
+  eventLabel ConfirmBook[↑user]       matches action_confirmed when what == KBook
+  eventLabel ConfirmFlights[↑user]    matches action_confirmed when what == KFlights
+  eventLabel ConfirmBaggages[↑user]   matches action_confirmed when what == KBaggages
+  eventLabel ConfirmPassengers[↑user] matches action_confirmed when what == KPassengers
+  eventLabel ConfirmCancel[↑user]     matches action_confirmed when what == KCancel
+
+  // A user turn, classified by the harness: the user complained and asked for compensation.
+  event user_requests_compensation[↑user]()
+    well_formed true
+  eventLabel AskComp[↑user] matches user_requests_compensation when true
+
+  // A5. `free` is the total free-bag allowance, n_pass times the per-passenger allowance for
+  // this tier and cabin; the policy checks the harness computed it from the table.
+  event book_reservation[↑user](local tier : Tier, local cabin : Cabin, local n_pass : Int,
+                                local n_cert : Int, local n_cc : Int, local n_gc : Int,
+                                local all_pm_owned : Bool, local total_bags : Int,
+                                local free : Int, local nonfree_bags : Int,
+                                local insurance : Bool, local fare_total : Real,
+                                local paid : Real)
+    well_formed n_pass >= 1 and n_pass <= 5
+      and n_cert <= 1 and n_cc <= 1 and n_gc <= 3 and all_pm_owned
+      and ((tier == regular and cabin == basic_economy and free == 0)
+        or (tier == regular and cabin == economy       and free == n_pass)
+        or (tier == regular and cabin == business      and free == 2 * n_pass)
+        or (tier == silver  and cabin == basic_economy and free == n_pass)
+        or (tier == silver  and cabin == economy       and free == 2 * n_pass)
+        or (tier == silver  and cabin == business      and free == 3 * n_pass)
+        or (tier == gold    and cabin == basic_economy and free == 2 * n_pass)
+        or (tier == gold    and cabin == economy       and free == 3 * n_pass)
+        or (tier == gold    and cabin == business      and free == 3 * n_pass))
+      and ((total_bags <= free and nonfree_bags == 0)
+        or (total_bags > free and nonfree_bags == total_bags - free))
+      and ((not insurance and paid == fare_total + 50 * nonfree_bags)
+        or (insurance and paid == fare_total + 50 * nonfree_bags + 30 * n_pass))
+  eventLabel Book[↑user] matches book_reservation when true
+
+  // A6
+  event update_reservation_flights[↑user](local cur_cabin : Cabin, local flights_changed : Bool,
+                                          local same_route_and_type : Bool,
+                                          local pm_source : Source, local pm_owned : Bool)
+    well_formed same_route_and_type and pm_owned and pm_source in [credit_card, gift_card]
+                and not (cur_cabin == basic_economy and flights_changed)
+  eventLabel UpdFlights[↑user] matches update_reservation_flights when true
+
+  // A7
+  event update_reservation_baggages[↑user](local cur_total : Int, local new_total : Int)
+    well_formed new_total >= cur_total
+  eventLabel UpdBaggages[↑user] matches update_reservation_baggages when true
+
+  // A8
+  event update_reservation_passengers[↑user](local n_cur : Int, local n_new : Int)
+    well_formed n_new == n_cur
+  eventLabel UpdPassengers[↑user] matches update_reservation_passengers when true
+
+  // A9
+  event cancel_reservation[↑user](local hours_since_booking : Real, local cabin : Cabin,
+                                  local insured : Bool, local reason : Reason,
+                                  local any_segment_flown : Bool)
+    well_formed not any_segment_flown
+      and (hours_since_booking <= 24 or reason == airline_cancelled or cabin == business
+           or (insured and reason in [health, weather]))
+  eventLabel CancelRes[↑user] matches cancel_reservation when true
+
+  // A10
+  event send_certificate[↑user](local tier : Tier, local insured : Bool, local cabin : Cabin,
+                                local kind : Delay, local n_pass : Int, local amount : Real)
+    well_formed (tier in [silver, gold] or insured or cabin == business)
+      and ((kind == was_cancelled and amount == 100 * n_pass)
+        or (kind == was_delayed and amount == 50 * n_pass))
+  eventLabel Certificate[↑user] matches send_certificate when true
+  eventLabel DelayCertificate[↑user] matches send_certificate when kind == was_delayed
+
+  formula
+    // A1 Obtain the user id before looking up a reservation or booking.
+    G((GetRes[↑user] or Book[↑user]) implies O GetUser[↓user])
+    // A2 is the `user` register: a reservation of anyone else fails the ↑user port.
+    // A3 Look the reservation up before changing or cancelling it.
+    and G((UpdFlights[↑user] or UpdBaggages[↑user] or UpdPassengers[↑user]
+           or CancelRes[↑user]) implies O GetRes[↑user])
+    // A4 Explicit confirmation of this action on this reservation, at some earlier point.
+    and G(Book[↑user]          implies O ConfirmBook[↑user])
+    and G(UpdFlights[↑user]    implies O ConfirmFlights[↑user])
+    and G(UpdBaggages[↑user]   implies O ConfirmBaggages[↑user])
+    and G(UpdPassengers[↑user] implies O ConfirmPassengers[↑user])
+    and G(CancelRes[↑user]     implies O ConfirmCancel[↑user])
+    // A10 Compensation only when asked, after confirming the facts, and for a delay only
+    //     after the reservation was changed or cancelled.
+    and G(Certificate[↑user] implies (O AskComp[↑user] and O GetRes[↑user]))
+    and G(DelayCertificate[↑user] implies O (UpdFlights[↑user] or CancelRes[↑user]))
+}

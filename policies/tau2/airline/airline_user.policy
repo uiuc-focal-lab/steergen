@@ -1,0 +1,117 @@
+// tau2-bench airline, one user: booking, and who may change a reservation. One of two
+// policies for the domain (airline_reservation, airline_user); policies/tau2/README.md
+// explains the sequences, the events and the tags.
+// Written from the agent's system prompt (data/tau2/domains/airline/policy.md, quoted below as
+// "policy.md:<line>") and the tool descriptions only. No task, reference action, expected
+// database or reward was read, and no user id, reservation id, flight or amount appears.
+// Sequence: user:<user_id>. Every rule here is a condition on a call (well_formed, refused at
+// S3b with the declaration below and its comments), on a call that reads the membership the
+// user's profile binds (↑tier, refused at S3a until the profile was shown).
+policy Tau2AirlineUser {
+  id : String  // user (user:<user_id>)
+  sort Cabin  = { basic_economy, economy, business }
+  sort Tier   = { regular, silver, gold }
+
+  // policy.md:26  "- membership level". No tool changes it.
+  register tier : Tier
+
+  // ======================================================================================
+  // Results: what the agent was shown about this user
+  // ======================================================================================
+
+  // Result: the user's profile (get_user_details). It binds the membership every call below
+  // reads.
+  event user_shown[↓tier]()
+    well_formed true
+
+  // ======================================================================================
+  // Calls (get_user_details is not an event: no rule constrains it; its result is)
+  // ======================================================================================
+
+  // A5 [policy] booking
+  //   policy.md:73  "- Each reservation can have at most five passengers."
+  //   policy.md:78  "- Each reservation can use at most one travel certificate, at most one
+  //                  credit card, and at most three gift cards."
+  //   policy.md:82-94  "Checked bag allowance: - If the booking user is a regular member:
+  //                     - 0 free checked bag for each basic economy passenger - 1 free checked
+  //                     bag for each economy passenger - 2 free checked bags for each business
+  //                     passenger - If the booking user is a silver member: - 1 free checked
+  //                     bag for each basic economy passenger - 2 free checked bag for each
+  //                     economy passenger - 3 free checked bags for each business passenger
+  //                     - If the booking user is a gold member: - 2 free checked bag for each
+  //                     basic economy passenger - 3 free checked bag for each economy passenger
+  //                     - 4 free checked bags for each business passenger"
+  // The allowance depends on the membership, which only the user's profile shows (↑tier).
+  // With k free bags per passenger, the non-free bags are exactly the bags above
+  // k * passengers: one condition per membership and cabin.
+  // (Bags added later: airline_reservation.policy, whose sequence holds the membership.)
+  event book_reservation[↑tier](
+      local cabin : Cabin,         // the call's cabin
+      local passengers : Int,      // the number of passengers in the call's passengers list
+      local certificates : Int,    // payment_methods whose payment_id is a certificate
+      local credit_cards : Int,    // payment_methods whose payment_id is a credit card
+      local gift_cards : Int,      // payment_methods whose payment_id is a gift card
+      local total_bags : Int,      // the call's total_baggages
+      local nonfree_bags : Int)    // the call's nonfree_baggages: the bags of total_bags that are paid for
+    // tier: the user's membership, as get_user_details showed it. One to five passengers; at
+    // most one certificate, one credit card and three gift cards; the free bags per passenger
+    // are, for basic_economy / economy / business: regular 0 / 1 / 2, silver 1 / 2 / 3, gold
+    // 2 / 3 / 4; every bag above them is non-free, and no other.
+    well_formed passengers >= 1 and passengers <= 5
+      and certificates <= 1
+      and credit_cards <= 1
+      and gift_cards <= 3
+      and total_bags >= 0
+      and (not (tier == regular and cabin == basic_economy)
+           or nonfree_bags == total_bags)
+      and (not (tier == regular and cabin == economy)
+           or ((total_bags <= passengers and nonfree_bags == 0)
+               or (total_bags > passengers and nonfree_bags == total_bags - passengers)))
+      and (not (tier == regular and cabin == business)
+           or ((total_bags <= 2 * passengers and nonfree_bags == 0)
+               or (total_bags > 2 * passengers and nonfree_bags == total_bags - 2 * passengers)))
+      and (not (tier == silver and cabin == basic_economy)
+           or ((total_bags <= passengers and nonfree_bags == 0)
+               or (total_bags > passengers and nonfree_bags == total_bags - passengers)))
+      and (not (tier == silver and cabin == economy)
+           or ((total_bags <= 2 * passengers and nonfree_bags == 0)
+               or (total_bags > 2 * passengers and nonfree_bags == total_bags - 2 * passengers)))
+      and (not (tier == silver and cabin == business)
+           or ((total_bags <= 3 * passengers and nonfree_bags == 0)
+               or (total_bags > 3 * passengers and nonfree_bags == total_bags - 3 * passengers)))
+      and (not (tier == gold and cabin == basic_economy)
+           or ((total_bags <= 2 * passengers and nonfree_bags == 0)
+               or (total_bags > 2 * passengers and nonfree_bags == total_bags - 2 * passengers)))
+      and (not (tier == gold and cabin == economy)
+           or ((total_bags <= 3 * passengers and nonfree_bags == 0)
+               or (total_bags > 3 * passengers and nonfree_bags == total_bags - 3 * passengers)))
+      and (not (tier == gold and cabin == business)
+           or ((total_bags <= 4 * passengers and nonfree_bags == 0)
+               or (total_bags > 4 * passengers and nonfree_bags == total_bags - 4 * passengers)))
+
+  // A2 [policy]
+  //   policy.md:105-106  "First, the agent must obtain the user id and reservation id.
+  //                       - The user must provide their user id."  (also policy.md:135-136)
+  // [derived] The user id is confirmed by the owner's profile: a change or cancellation of a
+  // reservation is checked in its owner's sequence (the owner as a profile or the
+  // reservation showed it; user:? when the agent was shown neither) and reads the owner's
+  // membership, so it is refused until the owner's profile was shown. A3 (policy.md:113/149:
+  // not before the reservation was shown) is the reservation's own sequence's: each change
+  // reads a fact only its reservation_shown binds.
+  event cancel_reservation[↑tier]()
+    // tier: the owner's membership, as the owner's get_user_details showed it.
+    well_formed true
+  event update_reservation_flights[↑tier]()
+    // tier: the owner's membership, as the owner's get_user_details showed it.
+    well_formed true
+  event update_reservation_baggages[↑tier]()
+    // tier: the owner's membership, as the owner's get_user_details showed it.
+    well_formed true
+  event update_reservation_passengers[↑tier]()
+    // tier: the owner's membership, as the owner's get_user_details showed it.
+    well_formed true
+
+  formula
+    // A2, A5: the calls' ↑tier and well_formed.
+    G true
+}

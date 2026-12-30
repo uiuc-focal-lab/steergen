@@ -1,0 +1,64 @@
+// tau2-bench telecom, one bill. One of three policies for the domain (telecom_customer,
+// telecom_line, telecom_bill); policies/tau2/README.md explains the sequences, the events and
+// the tags. Written from data/tau2/domains/telecom/main_policy.md ("main_policy.md:<line>")
+// and the tool descriptions only.
+// Sequence: bill:<bill_id>: the bill's results, a payment request for it, and every resume of
+// a line of its customer (one event per bill the agent was shown in the customer's records:
+// "all their overdue bills" is every bill of theirs).
+// A bill's status changes (the user pays with their own tools, unseen), so the rules are
+// temporal over its last result (S4, with the paths to the call).
+policy Tau2TelecomBill {
+  id : String  // bill id
+  sort BillStatus = { draft, issued, awaiting_payment, paid, overdue, disputed }
+
+  register bill : String  // bill_id
+
+  // Result: the bill's status, from get_bills_for_customer (one per bill listed) or from
+  // get_details_by_id on the bill.
+  event bill_shown[↓bill](local status : BillStatus)
+    well_formed true
+  eventLabel BillShown[↓bill]   matches bill_shown when true
+  eventLabel BillOverdue[↓bill] matches bill_shown when status == overdue
+  eventLabel BillClear[↓bill]   matches bill_shown
+    when status != overdue and status != awaiting_payment
+  eventLabel BillNotOverdue[↓bill] matches bill_shown when status != overdue
+
+  // Result: send_payment_request succeeded for this bill: it is AWAITING PAYMENT
+  // (main_policy.md:108) until a result shows it otherwise.
+  event payment_requested[]()
+    well_formed true
+  eventLabel Requested[] matches payment_requested when true
+
+  event send_payment_request[↑bill]()
+    well_formed true
+  eventLabel PaymentRequest[↑bill] matches send_payment_request when true
+
+  event resume_line[↑bill]()
+    well_formed true
+  eventLabel Resume[↑bill] matches resume_line when true
+
+  formula
+    // T3 [policy]
+    //   main_policy.md:105  "- Check the bill status to make sure it is overdue."
+    //   main_policy.md:117  "The send payement request tool will not check if the bill is
+    //                        overdue. You should always check that the bill is overdue before
+    //                        sending a payment request."
+    // The bill was last shown overdue, and no payment request for it succeeded since.
+    // [derived] and never shown otherwise: no tool makes a bill overdue, and the time is fixed
+    // (main_policy.md:3, "The current time is 2025-02-25 12:08:00 EST."), so a bill once shown
+    // with another status is not overdue for the rest of the conversation (a payment moves it
+    // to AWAITING PAYMENT or PAID, main_policy.md:108-113). The calls this refuses are the
+    // ones the rule above refuses; it adds that they cannot become acceptable.
+    G(PaymentRequest[↑bill] implies
+        (((not (BillShown[↓bill] or Requested[])) S BillOverdue[↓bill])
+         and not O BillNotOverdue[↓bill]))
+
+    // T4 [policy] lifting a suspension, the bills.
+    //   main_policy.md:125  "You are allowed to lift the suspension after the user has paid
+    //                        all their overdue bills."
+    //   main_policy.md:113  "Always check that the bill status is updated to PAID before
+    //                        informing the user that the bill has been paid."
+    // Every bill of the customer was last shown neither OVERDUE nor AWAITING PAYMENT, and no
+    // payment request for it succeeded since.
+    and G(Resume[↑bill] implies ((not (BillShown[↓bill] or Requested[])) S BillClear[↓bill]))
+}

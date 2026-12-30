@@ -1,0 +1,51 @@
+// tau2-bench retail, one user: the domain policy the agent is given, as one policy for every
+// task. One of three policies for the domain (retail_session, retail_user, retail_order);
+// policies/tau2/README.md explains the sequences, the events and the tags.
+// Written from the agent's system prompt (data/tau2/domains/retail/policy.md, quoted below as
+// "policy.md:<line>") and the tool descriptions only. No task, reference action, expected
+// database or reward was read, and no user, order, item or amount appears.
+// Sequence: user:<user_id>.
+policy Tau2RetailUser {
+  id : String
+
+  // Whether this user is the conversation's customer: the first user a lookup found in the
+  // conversation (policy.md:14 "You can only help one user per conversation"). Once a lookup
+  // has found someone, no later result changes who that was, so a later result offers the
+  // same value.
+  register customer : Bool
+
+  // ======================================================================================
+  // Results: what the agent was shown about this user
+  // ======================================================================================
+
+  // Result: a lookup (find_user_id_by_email or find_user_id_by_name_zip) returned this user's
+  // id.
+  event user_authenticated[↓customer]()
+    well_formed true
+  eventLabel Customer[↓customer] matches user_authenticated when customer
+
+  // ======================================================================================
+  // Calls that name this user (by user_id)
+  // ======================================================================================
+
+  event get_user_details[]()
+    well_formed true
+  eventLabel GetUser[] matches get_user_details when true
+
+  event modify_user_address[]()
+    well_formed true
+  eventLabel ModifyUserAddress[] matches modify_user_address when true
+
+  formula
+    // R1 [policy]
+    //   policy.md:10  "At the beginning of the conversation, you have to authenticate the user
+    //                  identity by locating their user id via email, or via name + zip code.
+    //                  This has to be done even when the user already provides the user id."
+    // R2 [policy]
+    //   policy.md:14  "You can only help one user per conversation (but you can handle
+    //                  multiple requests from the same user), and must deny any requests for
+    //                  tasks related to any other user."
+    // A user's profile is read, and their address changed, only once a lookup has found that
+    // user, and only if they are the conversation's customer.
+    G((GetUser[] or ModifyUserAddress[]) implies O Customer[↓customer])
+}

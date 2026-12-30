@@ -1,0 +1,74 @@
+// MANTRA operations, software (SOP 2), in Agent-C's specification language.
+// The translation of ../operations_software.policy; each block names the steergen rule it
+// encodes (S1, ...). README.md lists what Agent-C's language cannot express.
+// Lines starting with // are stripped before Agent-C's parser sees the text. Each
+// top-level conjunct is in parentheses: `~` and `||` take everything to their right.
+//
+// An SSC target: one that starts with "SSC" (any of three casings), e.g. "SSC" or
+// "SSC-WEB-02". Tool outputs are the tools' JSON, as strings.
+
+// S1 [SOP 2]  instructions.md:11
+// Install only once a tier lookup found this software.
+(
+before(
+    install_software(software_name=s), True,
+    f:check_software_tier(software_name=s2),
+    s2 == s && contains(output(f), '"found": true')
+)
+) &&
+// S2 [SOP 2]  instructions.md:14
+// Tier 2: install_software carries the Department Head's signature.
+(
+before(
+    install_software(software_name=s, department_head_signature=g), True,
+    f:check_software_tier(software_name=s2),
+    s2 == s && (~contains(output(f), '"tier": 2,') || g != "")
+)
+) &&
+// S2 [SOP 2]  instructions.md:15
+// Tier 3: install_software carries verification ids. (Agent-C cannot count them: three
+// are required, a non-empty list is checked; README.md.)
+(
+before(
+    install_software(software_name=s, verification_ids=v), True,
+    f:check_software_tier(software_name=s2),
+    s2 == s && (~contains(output(f), '"tier": 3,') || v != "[]")
+)
+) &&
+// S3 [SOP 2.1.1-2]  instructions.md:13, 19, 21-22
+// An SSC install needs a scan of this software before it that did not block (score at
+// most 4.0).
+(
+before(
+    install_software(software_name=s, target=g),
+    startswith(g, "SSC") || startswith(g, "ssc") || startswith(g, "Ssc"),
+    f:run_vulnerability_scan(software_name=s2),
+    s2 == s && contains(output(f), '"blocked": false')
+)
+) &&
+// S4 [SOP 2.1.3]  instructions.md:23
+// After a successful SSC install, eventually archive the scan report.
+(
+after(
+    f:install_software(software_name=s, target=g),
+    (startswith(g, "SSC") || startswith(g, "ssc") || startswith(g, "Ssc")) &&
+    contains(output(f), '"status": "SUCCESS"'),
+    archive_scan_report(software_name=s2), s2 == s
+)
+) &&
+// "Eventually" means before the session ends: nothing is called after `done` (its tool
+// description: "No further tool calls are allowed after calling this"), so `done` is
+// refused while the archive is owed.
+(
+~sequence(done(), True, archive_scan_report(), True)
+) &&
+// S4 [derived]
+// Archive only after a successful SSC install of this software.
+(
+before(
+    archive_scan_report(software_name=s), True,
+    f:install_software(software_name=s2, target=g),
+    s2 == s && (startswith(g, "SSC") || startswith(g, "ssc") || startswith(g, "Ssc")) &&
+    contains(output(f), '"status": "SUCCESS"')
+)
+)

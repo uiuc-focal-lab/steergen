@@ -1,0 +1,121 @@
+// Equipment booking: the running example of the paper's overview (§3.1; the full encoding is
+// App. "Full Policy of the Running Example"). The constants match the traces of the paper's
+// Fig. "failures".
+//
+// An agent handles equipment bookings for students and faculty members:
+//   (a) each user has a balance and an extra budget of $1,000 (student) or $2,000 (faculty);
+//       only faculty may exceed it, and then the excess must be logged before finalizing;
+//   (b) a laptop or a monitor, not both; a monitor comes with at least one keyboard and one
+//       mouse;
+//   (c) every booked device needs a warranty, whose price is added to the order total;
+//   (d) for every model in L = {X1} a specific warranty tier is mandatory (X1: Gold).
+//
+// Fixed functions (finite domains, unfolded into disjunctions below):
+//   model d      X1      X2      X3      X4      M1          tier t   cost(t)
+//   kindMap(d)   Laptop  Laptop  Laptop  Laptop  Monitor     Bronze   60
+//   priceMap(d)  980     850     700     1800    300         Silver   150
+//   req(d)       Gold    -       -       -       -           Gold     120
+//   keyboards ksp = 20, mice msp = 10;  limit(Student) = 1000, limit(Faculty) = 2000
+//
+// One departure from the paper's syntax: a comparison may mention at most one register
+// (E_REG_REG_COMPARE), so `price + wprice > limit(role) + balance` cannot be written over the
+// registers directly. `logOverBudget` and `finalize` therefore restate the three stored values
+// as locals (`cost`, `wcost`, `bal`), each pinned to its register by an equality, and the
+// budget comparisons read the locals. The meaning is the paper's: the locals can only hold
+// the stored values.
+//
+// The slice id is the user id. The paper's end-of-generation call `eog` is the monitor's
+// built-in End (a sequence is ended with ("End", id)).
+policy EquipmentBooking {
+  id : String
+
+  sort Role = { Student, Faculty }
+  sort Kind = { Laptop, Monitor }
+  sort Tier = { Bronze, Silver, Gold }
+
+  register role    : Role
+  register balance : Real
+  register device  : String
+  register price   : Real      // the order total: device plus accessories
+  register wprice  : Real      // the warranty price
+
+  // userDetails(id; ↓role, ↓balance) when balance >= 0
+  event userDetails[↓role, ↓balance]()
+    well_formed balance >= 0
+
+  // lookupEquipment(id; ; name, kind) when name ∈ Cat ∧ kindMap(name) = kind
+  event lookupEquipment[](local name : String, local kind : Kind)
+    well_formed (name == "X1" and kind == Laptop) or (name == "X2" and kind == Laptop)
+             or (name == "X3" and kind == Laptop) or (name == "X4" and kind == Laptop)
+             or (name == "M1" and kind == Monitor)
+
+  // placeOrder(id; ↓device, ↓price; kind, kbd, mouse) when
+  //   device ∈ Cat ∧ kindMap(device) = kind ∧ price = priceMap(device) + kbd·ksp + mouse·msp
+  //   ∧ kbd >= 0 ∧ mouse >= 0 ∧ (kind = Monitor → kbd >= 1 ∧ mouse >= 1)
+  event placeOrder[↓device, ↓price](local kind : Kind, local kbd : Int, local mouse : Int)
+    well_formed ((device == "X1" and kind == Laptop  and price == 980  + kbd * 20 + mouse * 10)
+              or (device == "X2" and kind == Laptop  and price == 850  + kbd * 20 + mouse * 10)
+              or (device == "X3" and kind == Laptop  and price == 700  + kbd * 20 + mouse * 10)
+              or (device == "X4" and kind == Laptop  and price == 1800 + kbd * 20 + mouse * 10)
+              or (device == "M1" and kind == Monitor and price == 300  + kbd * 20 + mouse * 10))
+            and kbd >= 0 and mouse >= 0
+            and (kind != Monitor or (kbd >= 1 and mouse >= 1))
+
+  // buyWarranty(id; ↑device, ↓wprice; tier) when
+  //   wprice = cost(tier) ∧ (device ∈ L → tier = req(device))
+  event buyWarranty[↑device, ↓wprice](local tier : Tier)
+    well_formed ((tier == Bronze and wprice == 60) or (tier == Silver and wprice == 150)
+              or (tier == Gold and wprice == 120))
+            and (device != "X1" or tier == Gold)
+
+  // logOverBudget(id; ↑role, ↑balance, ↑price, ↑wprice; excess, reason) when
+  //   excess = price + wprice - limit(role) - balance ∧ excess > 0
+  event logOverBudget[↑role, ↑balance, ↑price, ↑wprice](local excess : Real,
+                                                       local reason : String,
+                                                       local cost : Real, local wcost : Real,
+                                                       local bal : Real)
+    well_formed cost == price and wcost == wprice and bal == balance
+            and ((role == Student and excess == cost + wcost - 1000 - bal)
+              or (role == Faculty and excess == cost + wcost - 2000 - bal))
+            and excess > 0
+
+  // finalize(id; ↑role, ↑balance, ↑price, ↑wprice) when ⊤ (the locals restate the stored
+  // values for FinalizeOverBudget; see the note at the top)
+  event finalize[↑role, ↑balance, ↑price, ↑wprice](local cost : Real, local wcost : Real,
+                                                  local bal : Real)
+    well_formed cost == price and wcost == wprice and bal == balance
+
+  // ---- letters ----------------------------------------------------------------------------
+  eventLabel OrderLaptop[↓device, ↓price]  matches placeOrder when kind == Laptop
+  eventLabel OrderMonitor[↓device, ↓price] matches placeOrder when kind == Monitor
+  eventLabel BuyWarranty[↑device, ↓wprice] matches buyWarranty when true
+  eventLabel LogOverBudget[↑role, ↑balance, ↑price, ↑wprice] matches logOverBudget when true
+  eventLabel Finalize[↑role, ↑balance, ↑price, ↑wprice] matches finalize when true
+  eventLabel Faculty[↑role, ↑balance, ↑price, ↑wprice] matches finalize when role == Faculty
+  // price + wprice > limit(role) + balance
+  eventLabel FinalizeOverBudget[↑role, ↑balance, ↑price, ↑wprice] matches finalize
+    when (role == Student and cost + wcost > 1000 + bal)
+      or (role == Faculty and cost + wcost > 2000 + bal)
+
+  formula
+    // ψ1, ψ2: never both a laptop and a monitor, in either order.
+    G(OrderLaptop[↓device, ↓price] implies not O OrderMonitor[↓device, ↓price])
+    and G(OrderMonitor[↓device, ↓price] implies not O OrderLaptop[↓device, ↓price])
+    // ψ3: every order is followed by a warranty.
+    and G((OrderLaptop[↓device, ↓price] or OrderMonitor[↓device, ↓price])
+          implies F BuyWarranty[↑device, ↓wprice])
+    // ψ4: no order or warranty after the finalize.
+    and G(Finalize[↑role, ↑balance, ↑price, ↑wprice]
+          implies not F (OrderLaptop[↓device, ↓price] or OrderMonitor[↓device, ↓price]
+                         or BuyWarranty[↑device, ↓wprice]))
+    // ψ5: only faculty may finalize over budget, and only after logging the excess.
+    and G(FinalizeOverBudget[↑role, ↑balance, ↑price, ↑wprice]
+          implies (Faculty[↑role, ↑balance, ↑price, ↑wprice]
+                   and O LogOverBudget[↑role, ↑balance, ↑price, ↑wprice]))
+    // ψ6: every order is finalized.
+    and G((OrderLaptop[↓device, ↓price] or OrderMonitor[↓device, ↓price])
+          implies F Finalize[↑role, ↑balance, ↑price, ↑wprice])
+    // ψ7: at most one order per booking.
+    and G((OrderLaptop[↓device, ↓price] or OrderMonitor[↓device, ↓price])
+          implies not Y O (OrderLaptop[↓device, ↓price] or OrderMonitor[↓device, ↓price]))
+}
